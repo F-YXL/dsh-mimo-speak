@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { resolveEngineConfig, synthesizeSpeech, TtsError } from '../lib/node/tts.js'
+import { resolveEngineConfig, streamSpeechPcm, synthesizeSpeech, TtsError } from '../lib/node/tts.js'
 import { isRiffWav } from '../lib/node/wav.js'
 
 const baseConfig = resolveEngineConfig({ apiKey: 'test-key' })
@@ -52,7 +52,7 @@ test('synthesizeSpeech applies style and voice overrides', async () => {
   const deps = {
     fetch: async (url, init) => {
       captured = JSON.parse(init.body)
-      return audioResponse(Buffer.from([0, 0]).toString('base64'))
+      return audioResponse(Buffer.from([0, 0, 0, 0]).toString('base64'))
     },
     readVoiceSample: async () => { throw new Error('unreachable') },
   }
@@ -73,7 +73,7 @@ test('synthesizeSpeech sends the voice-clone sample as a data URI on the voicecl
   const deps = {
     fetch: async (url, init) => {
       captured = JSON.parse(init.body)
-      return audioResponse(Buffer.from([0, 0]).toString('base64'))
+      return audioResponse(Buffer.from([0, 0, 0, 0]).toString('base64'))
     },
     readVoiceSample: async (path) => {
       assert.equal(path, '/samples/me.wav')
@@ -148,10 +148,31 @@ test('synthesizeSpeech clamps long text at the configured budget', async () => {
   const deps = {
     fetch: async (url, init) => {
       captured = JSON.parse(init.body)
-      return audioResponse(Buffer.from([0, 0]).toString('base64'))
+      return audioResponse(Buffer.from([0, 0, 0, 0]).toString('base64'))
     },
     readVoiceSample: async () => { throw new Error('unreachable') },
   }
   await synthesizeSpeech({ ...baseConfig, maxChars: 5 }, { text: '一二三四五六七八九十' }, deps)
   assert.equal(captured.messages[0].content.length, 5)
+})
+
+test('streamSpeechPcm stops reading when the parent signal aborts', async () => {
+  const parent = new AbortController()
+  let fetchSignal
+  const deps = {
+    fetch: async (_url, init) => {
+      fetchSignal = init.signal
+      const stream = new ReadableStream({
+        start(controller) {
+          init.signal.addEventListener('abort', () => controller.error(init.signal.reason), { once: true })
+        },
+      })
+      return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    },
+    readVoiceSample: async () => { throw new Error('unreachable') },
+  }
+  const pending = streamSpeechPcm(baseConfig, { text: '你好' }, deps, () => {}, parent.signal)
+  queueMicrotask(() => parent.abort())
+  await assert.rejects(pending, error => error instanceof TtsError && error.code === 'upstream-error')
+  assert.equal(fetchSignal.aborted, true)
 })

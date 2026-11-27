@@ -17,12 +17,15 @@ function makeHarness() {
   let sourceCreates = 0
   let startCalls = 0
   let closeCalls = 0
+  let tickStarts = 0
+  let tickHandler = null
+  let context = null
   const sources = []
   const states = []
   const engine = createStreamSink({
     createContext: () => {
       contextCreates += 1
-      return {
+      context = {
         currentTime: 0,
         state: 'running',
         destination: {},
@@ -44,21 +47,24 @@ function makeHarness() {
           sources.push(source)
           return source
         },
-        resume: async () => {},
-        suspend: async () => {},
+        resume: async () => { context.state = 'running' },
+        suspend: async () => { context.state = 'suspended' },
         close: async () => { closeCalls += 1 },
       }
+      return context
     },
     onState: (patch) => { states.push({ ...patch }) },
-    setInterval: () => 1,
-    clearInterval: () => {},
+    setInterval: (handler) => { tickStarts += 1; tickHandler = handler; return tickStarts },
+    clearInterval: () => { tickHandler = null },
     onStart: () => {},
   })
   return {
     engine,
     sources,
     states,
-    counts: () => ({ contextCreates, sourceCreates, startCalls, closeCalls }),
+    context: () => context,
+    tick: () => tickHandler,
+    counts: () => ({ contextCreates, sourceCreates, startCalls, closeCalls, tickStarts }),
   }
 }
 
@@ -127,6 +133,33 @@ test('feed schedules PCM on a fresh context and advances the timeline (known-goo
   harness.engine.feed(pcmOf(2))
   assert.equal(harness.counts().sourceCreates, 2)
   assert.ok(harness.sources[1].startedAt > harness.sources[0].startedAt)
+})
+
+test('toggle resumes a paused stream and republishes playing', async () => {
+  const harness = makeHarness()
+  harness.engine.feed(pcmOf(2))
+  harness.engine.pause()
+  assert.equal(harness.context().state, 'suspended')
+  const tickStarts = harness.counts().tickStarts
+  harness.engine.toggle()
+  await Promise.resolve()
+  assert.equal(harness.context().state, 'running')
+  assert.equal(harness.counts().tickStarts, tickStarts + 1)
+  assert.equal(harness.states.at(-1).playing, true)
+})
+
+test('resume does not count the frozen audio-clock time as playback', async () => {
+  const harness = makeHarness()
+  harness.engine.feed(pcmOf(2))
+  harness.context().currentTime = 4
+  harness.engine.pause()
+  harness.context().currentTime = 9
+  harness.engine.toggle()
+  await Promise.resolve()
+  harness.context().currentTime = 9.5
+  harness.tick()()
+  const progress = harness.states.filter(state => state.currentTime !== undefined).at(-1)
+  assert.ok(Math.abs(progress.currentTime - 4.42) < 1e-9)
 })
 
 test('after dispose, feed no longer creates a context, schedules sources or publishes', () => {

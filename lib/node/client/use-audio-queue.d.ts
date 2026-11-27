@@ -17,6 +17,8 @@ export interface AudioPlayerState {
     duration: number;
     /** Whether playback ran to the end of the queue (replay available). */
     ended: boolean;
+    /** Whether the queue is empty while more chunks may still be synthesized. */
+    waiting?: boolean | undefined;
 }
 /** What the hook gives its component. */
 export interface AudioQueuePlayer {
@@ -32,6 +34,8 @@ export interface AudioQueuePlayer {
     seek: (seconds: number) => void;
     /** Pause playback without toggling. */
     pause: () => void;
+    /** Mark the queue complete so an empty queue can report ended. */
+    finish: () => void;
 }
 /**
  * Bind one hidden audio element to a queue of chunk URLs.

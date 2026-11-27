@@ -30,6 +30,12 @@ export const CSS = `
   cursor: default;
 }
 
+/* Status notes stay in the DOM for screen readers when no panel is shown. */
+.mimo-speak-srOnly {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
 /* Synthesizing: the button itself pulses, so the wait is legible with no panel. */
 .mimo-speak-buttonBusy {
   color: var(--dsw-alias-brand-primary);
