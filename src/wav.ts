@@ -44,6 +44,7 @@ export function wrapPcmAsWav(
   bitsPerSample: number = PCM_BITS_PER_SAMPLE,
   channels: number = PCM_CHANNELS,
 ): Uint8Array {
+  if (pcm.length < 4) throw new RangeError('PCM payload is too short to wrap as WAV.')
   const blockAlign = (channels * bitsPerSample) / 8
   const byteRate = sampleRate * blockAlign
   const wav = new Uint8Array(44 + pcm.length)

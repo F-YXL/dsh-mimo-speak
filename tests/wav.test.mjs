@@ -24,8 +24,15 @@ test('wrapPcmAsWav writes a canonical 44-byte PCM container', () => {
   assert.deepEqual([...wav.subarray(44)], [1, 2, 3, 4])
 })
 
+test('wrapPcmAsWav rejects PCM too short for one 16-bit mono sample', () => {
+  assert.throws(
+    () => wrapPcmAsWav(new Uint8Array(2)),
+    { name: 'RangeError', message: 'PCM payload is too short to wrap as WAV.' },
+  )
+})
+
 test('isRiffWav recognizes containers and rejects raw PCM', () => {
-  assert.equal(isRiffWav(wrapPcmAsWav(new Uint8Array(2))), true)
+  assert.equal(isRiffWav(wrapPcmAsWav(new Uint8Array([0, 1, 2, 3]))), true)
   assert.equal(isRiffWav(new Uint8Array([0, 1, 2, 3])), false)
   assert.equal(isRiffWav(new Uint8Array(0)), false)
 })

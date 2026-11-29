@@ -27,7 +27,7 @@ import {
   MIMOSPEAK_STATUS_PATH, MIMOSPEAK_SUMMARY_PATH, MIMOSPEAK_SYNTHESIZE_PATH, MIMOSPEAK_SYNTHESIZE_STREAM_PATH, MIMOSPEAK_TEST_PATH,
 } from './settings.ts'
 import type { FallbackEngine, ReadScope, TtsSummaryResult, TtsErrorBody, TtsStatusView, TtsSynthesizeRequest, TtsTestResult } from './settings.ts'
-import { resolveEngineConfig, streamSpeechPcm, synthesizeSpeech, TtsError } from './tts.ts'
+import { resolveEngineConfig, streamSpeechPcm, synthesizeSpeech, TtsError, withAbortSignal } from './tts.ts'
 import { synthesizeEdge } from './edge-tts.ts'
 import { summarizeForSpeech } from './summarize.ts'
 import { createSayTool } from './tool.ts'
@@ -335,24 +335,28 @@ export function apply(ctx: Context, config: Config): void {
             return
           }
           const engine = await resolveEngineSnapshot(ctx, config)
+          const abort = responseAbortSignal(res, engine.timeoutMs)
           res.statusCode = 200
           res.setHeader('content-type', 'text/event-stream; charset=utf-8')
           res.setHeader('cache-control', 'no-store')
           res.setHeader('connection', 'keep-alive')
           res.flushHeaders?.()
           const emit = (payload: unknown): void => {
+            if (res.writableEnded || res.destroyed) return
             res.write(`data: ${JSON.stringify(payload)}\n\n`)
           }
           try {
             const stats = await streamSpeechPcm(engine, request, undefined, (pcm) => {
               emit({ pcm: Buffer.from(pcm).toString('base64') })
-            })
+            }, abort.signal)
             emit({ done: true, firstChunkMs: stats.firstChunkMs, chunks: stats.chunks })
             res.end()
           } catch (error) {
             const failure = toFailure(error)
             emit({ error: errorBodyOf(failure).error })
             res.end()
+          } finally {
+            abort.dispose()
           }
         })()
       },
@@ -383,13 +387,18 @@ export function apply(ctx: Context, config: Config): void {
             sendError(res, 400, { error: { code: 'bad-request', message: 'A non-empty `text` string is required.' } })
             return
           }
-          const summary = await summarizeForSpeech(ctx, text)
-          if (summary === undefined) {
-            sendError(res, 503, errorBodyOf(new TtsError('not-configured', 'No model is available to summarize; the client falls back to the offline brief.')))
-            return
+          const abort = responseAbortSignal(res, config.timeoutMs.get())
+          try {
+            const summary = await summarizeForSpeech(ctx, text, abort.signal)
+            if (summary === undefined) {
+              sendError(res, 503, errorBodyOf(new TtsError('not-configured', 'No model is available to summarize; the client falls back to the offline brief.')))
+              return
+            }
+            const body: TtsSummaryResult = { summary }
+            sendJson(res, 200, body)
+          } finally {
+            abort.dispose()
           }
-          const body: TtsSummaryResult = { summary }
-          sendJson(res, 200, body)
         })()
       },
     }), `dsh-mimo-speak: POST ${MIMOSPEAK_SUMMARY_PATH}`)
@@ -453,6 +462,26 @@ export function apply(ctx: Context, config: Config): void {
 
 /** JSON body size limit; settings and one speak request are small. */
 const MAX_BODY_BYTES = 1024 * 1024
+
+/**
+ * Build one abort signal for a response that closes early or runs past its
+ * configured budget.
+ */
+function responseAbortSignal(res: ServerResponse, timeoutMs: number): { signal: AbortSignal, dispose: () => void } {
+  const controller = new AbortController()
+  const onClose = (): void => {
+    if (!res.writableEnded) controller.abort()
+  }
+  res.once('close', onClose)
+  const combined = withAbortSignal(timeoutMs, controller.signal)
+  return {
+    signal: combined.signal,
+    dispose: () => {
+      res.off('close', onClose)
+      combined.dispose()
+    },
+  }
+}
 
 /**
  * Read one JSON object request body under the size limit.

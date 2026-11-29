@@ -21,6 +21,8 @@ export interface AudioPlayerState {
   duration: number
   /** Whether playback ran to the end of the queue (replay available). */
   ended: boolean
+  /** Whether the queue is empty while more chunks may still be synthesized. */
+  waiting?: boolean | undefined
 }
 
 /** What the hook gives its component. */
@@ -37,9 +39,11 @@ export interface AudioQueuePlayer {
   seek: (seconds: number) => void
   /** Pause playback without toggling. */
   pause: () => void
+  /** Mark the queue complete so an empty queue can report ended. */
+  finish: () => void
 }
 
-const IDLE: AudioPlayerState = { playing: false, currentTime: 0, duration: 0, ended: false }
+const IDLE: AudioPlayerState = { playing: false, currentTime: 0, duration: 0, ended: false, waiting: false }
 
 /**
  * Bind one hidden audio element to a queue of chunk URLs.
@@ -51,6 +55,8 @@ export function useAudioQueue(): AudioQueuePlayer {
   const queueRef = useRef<string[]>([])
   /** Set once the queue runs dry mid-stream, so a late enqueue resumes play. */
   const waitingRef = useRef(false)
+  /** Set by the producer once no more chunks will be enqueued. */
+  const finishedRef = useRef(false)
 
   const publish = useCallback((patch: Partial<AudioPlayerState>) => {
     setState(previous => ({ ...previous, ...patch }))
@@ -62,10 +68,13 @@ export function useAudioQueue(): AudioQueuePlayer {
     const url = queueRef.current.shift()
     if (url === undefined) {
       waitingRef.current = true
-      publish({ ended: true, playing: false, currentTime: 0 })
+      publish(finishedRef.current
+        ? { ended: true, playing: false, currentTime: 0, waiting: false }
+        : { playing: false, currentTime: 0, waiting: true })
       return
     }
     waitingRef.current = false
+    publish({ waiting: false })
     audio.src = url
     void audio.play().catch(() => {
       // Autoplay may be blocked before the first user gesture; the source is
@@ -98,7 +107,7 @@ export function useAudioQueue(): AudioQueuePlayer {
     audio.addEventListener('play', onPlay)
     audio.addEventListener('pause', onPause)
     audio.addEventListener('ended', onEnded)
-    setState({ playing: false, currentTime: 0, duration: 0, ended: false })
+    setState({ playing: false, currentTime: 0, duration: 0, ended: false, waiting: false })
     const unregister = registerAudioPauser(audio, () => { audio.pause() })
     return () => {
       unregister()
@@ -130,12 +139,13 @@ export function useAudioQueue(): AudioQueuePlayer {
   const clear = useCallback(() => {
     queueRef.current = []
     waitingRef.current = false
+    finishedRef.current = false
     const audio = elementRef.current
     if (audio === null) return
     audio.pause()
     audio.removeAttribute('src')
     audio.load()
-    publish({ playing: false, currentTime: 0, duration: 0, ended: false })
+    publish({ playing: false, currentTime: 0, duration: 0, ended: false, waiting: false })
   }, [publish])
 
   const toggle = useCallback(() => {
@@ -166,5 +176,10 @@ export function useAudioQueue(): AudioQueuePlayer {
     if (audio !== null) audio.pause()
   }, [])
 
-  return { state, enqueue, clear, toggle, seek, pause }
+  const finish = useCallback(() => {
+    finishedRef.current = true
+    if (waitingRef.current) publish({ ended: true, playing: false, currentTime: 0, waiting: false })
+  }, [publish])
+
+  return { state, enqueue, clear, toggle, seek, pause, finish }
 }

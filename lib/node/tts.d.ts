@@ -26,6 +26,11 @@ export declare class TtsError extends Error {
      */
     constructor(code: TtsErrorCode, message: string, cause?: unknown | undefined, upstreamStatus?: number | undefined, upstreamParam?: string | undefined);
 }
+/** Combine the request timeout with a caller abort without leaking listeners. */
+export declare function withAbortSignal(timeoutMs: number, parent?: AbortSignal): {
+    signal: AbortSignal;
+    dispose: () => void;
+};
 /** Engine configuration resolved from the plugin's settings section. */
 export interface TtsEngineConfig {
     /** Literal MiMo API key; the request authenticates with `api-key` header. */
@@ -115,7 +120,8 @@ export interface TtsStreamStats {
  * @param request - text and optional style/voice overrides.
  * @param deps - transport seam; defaults to real `fetch`.
  * @param onChunk - invoked once per decoded PCM chunk, in arrival order.
+ * @param parentSignal - aborts the upstream request when the reader disconnects.
  * @returns streaming statistics once the stream completes.
  * @throws {TtsError} when the request is unusable or the provider fails.
  */
-export declare function streamSpeechPcm(config: TtsEngineConfig, request: TtsSynthesis, deps: TtsEngineDeps | undefined, onChunk: (pcm: Uint8Array) => void): Promise<TtsStreamStats>;
+export declare function streamSpeechPcm(config: TtsEngineConfig, request: TtsSynthesis, deps: TtsEngineDeps | undefined, onChunk: (pcm: Uint8Array) => void, parentSignal?: AbortSignal): Promise<TtsStreamStats>;
