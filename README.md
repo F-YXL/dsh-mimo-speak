@@ -107,7 +107,7 @@ If you find a vulnerability, use [SECURITY.md](./SECURITY.md), not a public issu
 ```sh
 npm install
 npm run build            # tsc -> lib/node, tsdown -> lib/client.js
-npm test                 # 74 unit tests (node --test)
+npm test                 # 82 unit tests (node --test)
 node scripts/stub-e2e.mjs        # full HTTP round-trip against a local stub, no key needed
 MIMO_API_KEY=... node scripts/live-e2e.mjs   # one real request against the MiMo platform
 ```
@@ -141,7 +141,7 @@ node scripts/pin-dsh-version.mjs <release> --dry-run  # preview only
 | Spec | Where it lands here |
 |---|---|
 | [Packaging & installing plugins](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/user/develop/basic/publish.zh.md) (bundle) | `package.json` declares `dsh.bundle.patch` + `cordis.patch.yml` inserts the `id: mimo-speak` row; the same package carries the `dsh.client` browser half |
-| [Plugin configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/user/develop/basic/config.zh.md) (no hardcoded knobs) | every parameter is a Schemastery Config field with `.volatile()`; the key is `role('secret')` |
+| [Plugin configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/user/develop/basic/config.zh.md) (no hardcoded knobs) | every parameter is a Schemastery Config field with `.volatile()`; the key is `role('credential-ref')` |
 | [Instant config forms](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/cookbook/adding-a-settings-card.zh.md) | `ctx.configForms` (`mimo-speak` namespace) + the standard `SettingsFormModel` form |
 | [Web client slots](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/subsystems/slots.zh.md) | two seats: `plugins.bundle.config` and `conversation.chat.assistant-actions` |
 | [Web server](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/subsystems/web-server.zh.md) | five routes under `/api/mimo-speak/*`, each behind `ctx.connection.requestRejection` (Host/Origin + browser auth), so a bare LAN request cannot spend your API quota |
@@ -266,7 +266,7 @@ dsh-mimo-speak/
 │   ├── wav.ts  normalize.ts# PCM→WAV 封装；Markdown→可朗读文本
 │   ├── settings.ts         # 两侧共享：命名空间/路由/默认值/线格式类型
 │   └── client/             # 浏览器半侧：两个 slot 席位、播放器、配置卡片
-├── tests/                  # 74 项单测（node --test）
+├── tests/                  # 82 项单测（node --test）
 └── scripts/
     ├── stub-e2e.mjs        # 本地桩服务端到端（无需真实密钥）
     ├── live-e2e.mjs        # 真实 MiMo API 端到端（需 MIMO_API_KEY）
@@ -277,7 +277,7 @@ dsh-mimo-speak/
 
 ```sh
 npm install
-npm test                          # 74 项单测
+npm test                          # 82 项单测
 npm run build                     # tsc + tsdown → lib/
 node scripts/stub-e2e.mjs         # 真实 HTTP 桩端到端（96,044 字节 WAV）
 npm run check:privacy             # 隐私扫描，必须 0 命中

@@ -275,6 +275,11 @@ export function createStreamSink(deps: StreamSinkDeps): StreamSink {
     if (timeline.playing) {
       if (context.state === 'suspended') {
         void context.resume().catch(() => {})
+        // The AudioContext clock froze while suspended. Rebase the clock so
+        // progress and end detection count only the audio played after resume.
+        startedAt = context.currentTime
+        startTick()
+        publish({ playing: true, ended: false })
         return
       }
       void context.suspend().catch(() => {})

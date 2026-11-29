@@ -26,6 +26,7 @@ import { onAudioCaptureStart } from './audio-bus.ts'
 import { latestAssistantMessageId, speakableTextFor } from './chat-text.ts'
 import { findMessageContainer, SentenceHighlighter } from './highlight.ts'
 import type { MimottsLocaleKey } from './locales.ts'
+import { playerPanelVisible } from './panel-visibility.ts'
 import { PlayerBar } from './PlayerBar.tsx'
 import type { SpeakActionProps } from './slots.ts'
 import { cachedSpeech, cacheSpeech, speechCacheKey } from './speech-cache.ts'
@@ -192,6 +193,7 @@ export function SpeakAction(props: SpeakActionProps) {
     toggle: playerToggle,
     seek: playerSeek,
     pause: playerPause,
+    finish: playerFinish,
   } = useAudioQueue()
   const streamPlayer = useStreamPlayer()
   // Which engine is driving the open player: the chunked WAV queue or the
@@ -201,6 +203,7 @@ export function SpeakAction(props: SpeakActionProps) {
   /** Engine that actually answered this read; `edge` means MiMo failed. */
   const [engineUsed, setEngineUsed] = useState<SpeechEngine | null>(null)
   const activeState = mode === 'stream' ? streamPlayer.state : playerState
+  const queueWaiting = mode === 'queue' && playerState.waiting === true
   const activeToggle = useCallback(() => {
     if (mode === 'stream') streamPlayer.toggle()
     else playerToggle()
@@ -260,6 +263,7 @@ export function SpeakAction(props: SpeakActionProps) {
     setPhase('idle')
     setFailure(null)
     setPanelOpen(false)
+    setEngineUsed(null)
   }, [clearPlayers])
 
   // The highlighter in use while the current message plays, if any.
@@ -381,13 +385,14 @@ export function SpeakAction(props: SpeakActionProps) {
           setPhase('ready')
         }
       }
+      if (!cancelled()) playerFinish()
     } catch (error: unknown) {
       // A cancelled run is not a failure: the reader asked it to stop.
       if (cancelled()) return
       setPhase('error')
       setFailure(error instanceof TtsClientError ? error : new TtsClientError('generic', String(error)))
     }
-  }, [playerEnqueue])
+  }, [playerEnqueue, playerFinish])
 
   // Sentence-level streaming: each sentence is one PCM stream, so its first
   // chunk is audible within a second while later sentences stream in the
@@ -438,7 +443,7 @@ export function SpeakAction(props: SpeakActionProps) {
         highlighterRef.current = null
         cuesRef.current = []
         cueCursorRef.current = 0
-        await chunkedRun(gen, chunks.slice(index), signal)
+        await chunkedRun(gen, chunks.slice(chunkStarted ? index + 1 : index), signal)
         return
       }
     }
@@ -482,6 +487,7 @@ export function SpeakAction(props: SpeakActionProps) {
     keyOffsetRef.current = 0
     setPhase('loading')
     setFailure(null)
+    setTruncated(false)
     // With no progress bar there is nothing to put in a panel: keep it shut.
     if (status.progressBar === true) setPanelOpen(true)
 
@@ -529,7 +535,7 @@ export function SpeakAction(props: SpeakActionProps) {
 
   const hasAudio = phase === 'ready'
   // Ready, not ended, still at 0:00 and not playing: autoplay was refused.
-  const autoplayBlocked = hasAudio && !activeState.playing && !activeState.ended && activeState.currentTime === 0
+  const autoplayBlocked = hasAudio && !activeState.playing && !activeState.ended && !queueWaiting && activeState.currentTime === 0
 
   const onClick = useCallback(() => {
     if (phase === 'loading') {
@@ -538,6 +544,11 @@ export function SpeakAction(props: SpeakActionProps) {
       return
     }
     if (hasAudio) {
+      if (queueWaiting) {
+        // The next chunk is still synthesizing; a click means stop, not replay.
+        stopRun()
+        return
+      }
       if (activeState.ended) {
         // Replay: the chunked path replays from cache; the stream re-synthesizes.
         if (speakable !== undefined && speakable !== '') void synthesize(speakable)
@@ -563,7 +574,7 @@ export function SpeakAction(props: SpeakActionProps) {
       return
     }
     void synthesize(speakable)
-  }, [phase, hasAudio, activeState.playing, activeState.ended, speakable, panelOpen, panelToggle, showProgressBar, status.configured, synthesize, stopRun])
+  }, [phase, hasAudio, activeState.playing, activeState.ended, queueWaiting, speakable, panelOpen, panelToggle, showProgressBar, status.configured, synthesize, stopRun])
 
   // Automatic read-aloud: the newest finished reply speaks once, and only
   // while this entry is idle, so a manual read or an older reply is never
@@ -586,20 +597,35 @@ export function SpeakAction(props: SpeakActionProps) {
     return () => window.clearTimeout(timer)
   }, [autoRead, latestId, messageId, running, speakable, phase, status.configured, synthesize])
 
-  // The panel is the progress bar's home. With the bar off it only appears to
-  // report a problem, so a plain read-aloud click shows nothing at all.
+  // The panel is the progress bar's home. With the bar off the speaker button
+  // is the whole control, so neither the panel nor its notes may appear.
   const fallbackNote = engineUsed === 'edge'
-  const panelVisible = showProgressBar
-    ? panelOpen && (hasAudio || phase === 'loading')
-    : hasAudio && (failure !== null || autoplayBlocked || truncated || fallbackNote)
+  const panelVisible = playerPanelVisible({
+    progressBar: showProgressBar,
+    panelOpen,
+    hasAudio,
+    loading: phase === 'loading',
+  })
+  /** Spoken-only status for the no-panel mode: the note stays off-screen. */
+  const statusNotes = failure !== null
+    ? [t(errorKeyFor(failure))]
+    : [
+        ...(autoplayBlocked ? [t('autoplayHint')] : []),
+        ...(truncated ? [t('truncated')] : []),
+        ...(fallbackNote ? [t('fallbackUsed')] : []),
+      ]
+  const hiddenStatus = statusNotes.join(' ')
   const buttonLabel = phase === 'loading'
     ? t('synthesize')
     : activeState.playing
       // Without the progress bar the button stops the read-aloud outright.
       ? (showProgressBar ? t('pause') : t('stop'))
-      : hasAudio
-        ? t('play')
-        : t('speak')
+      : queueWaiting
+        // Still synthesizing the next chunk; a click cancels the run.
+        ? t('stop')
+        : hasAudio
+          ? t('play')
+          : t('speak')
 
   return (
     <span ref={rootRef} className={hasAudio ? 'mimo-speak-root mimo-speak-open' : 'mimo-speak-root'}>
@@ -611,8 +637,8 @@ export function SpeakAction(props: SpeakActionProps) {
           aria-label={buttonLabel}
           aria-busy={phase === 'loading'}
           aria-pressed={activeState.playing}
-          aria-expanded={panelVisible}
-          aria-controls={panelId}
+          aria-expanded={showProgressBar ? panelVisible : undefined}
+          aria-controls={showProgressBar ? panelId : undefined}
           onClick={onClick}
           onMouseEnter={ensureStatus}
           onFocus={ensureStatus}
@@ -631,6 +657,11 @@ export function SpeakAction(props: SpeakActionProps) {
           </Tooltip>
         )
         : null}
+      {!panelVisible && hiddenStatus !== ''
+        ? (
+          <span className="mimo-speak-srOnly" role="status">{hiddenStatus}</span>
+        )
+        : null}
       {panelVisible
         ? (
           <span id={panelId} className={panelSide === 'left' ? 'mimo-speak-panel mimo-speak-panelLeft' : 'mimo-speak-panel'}>
@@ -646,9 +677,6 @@ export function SpeakAction(props: SpeakActionProps) {
                   onToggle={panelToggle}
                   onSeek={activeSeek}
                   seekable={mode !== 'stream'}
-                  // The track is optional: with it off the panel keeps only the
-                  // transport button, which is all most replies need.
-                  compact={showProgressBar !== true}
                   labels={{ play: t('play'), pause: t('pause'), progress: t('progress') }}
                 />
               )}

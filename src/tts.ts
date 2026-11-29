@@ -39,6 +39,26 @@ export class TtsError extends Error {
   }
 }
 
+/** Combine the request timeout with a caller abort without leaking listeners. */
+export function withAbortSignal(timeoutMs: number, parent?: AbortSignal): { signal: AbortSignal, dispose: () => void } {
+  const controller = new AbortController()
+  const timeout = AbortSignal.timeout(timeoutMs)
+  const abort = (reason: unknown): void => { controller.abort(reason) }
+  const onTimeout = (): void => { abort(timeout.reason) }
+  const onParent = (): void => { abort(parent?.reason) }
+  timeout.addEventListener('abort', onTimeout, { once: true })
+  parent?.addEventListener('abort', onParent, { once: true })
+  if (timeout.aborted) onTimeout()
+  else if (parent?.aborted) onParent()
+  return {
+    signal: controller.signal,
+    dispose: () => {
+      timeout.removeEventListener('abort', onTimeout)
+      parent?.removeEventListener('abort', onParent)
+    },
+  }
+}
+
 /** Engine configuration resolved from the plugin's settings section. */
 export interface TtsEngineConfig {
   /** Literal MiMo API key; the request authenticates with `api-key` header. */
@@ -288,6 +308,7 @@ export interface TtsStreamStats {
  * @param request - text and optional style/voice overrides.
  * @param deps - transport seam; defaults to real `fetch`.
  * @param onChunk - invoked once per decoded PCM chunk, in arrival order.
+ * @param parentSignal - aborts the upstream request when the reader disconnects.
  * @returns streaming statistics once the stream completes.
  * @throws {TtsError} when the request is unusable or the provider fails.
  */
@@ -296,6 +317,7 @@ export async function streamSpeechPcm(
   request: TtsSynthesis,
   deps: TtsEngineDeps = nodeDeps,
   onChunk: (pcm: Uint8Array) => void,
+  parentSignal?: AbortSignal,
 ): Promise<TtsStreamStats> {
   if (config.apiKey === '') {
     throw new TtsError('not-configured', 'No MiMo API key is configured; add the credential in the credentials store and reference it in Settings → 语音合成.')
@@ -319,6 +341,13 @@ export async function streamSpeechPcm(
   }
   const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`
   const startedAt = Date.now()
+  const abortControl = withAbortSignal(config.timeoutMs, parentSignal)
+  let disposed = false
+  const disposeAbort = (): void => {
+    if (disposed) return
+    disposed = true
+    abortControl.dispose()
+  }
   let response: Response
   try {
     response = await deps.fetch(endpoint, {
@@ -329,9 +358,10 @@ export async function streamSpeechPcm(
         'user-agent': 'dsh-mimo-speak/0.1.0',
       },
       body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(config.timeoutMs),
+      signal: abortControl.signal,
     })
   } catch (cause) {
+    disposeAbort()
     const timedOut = cause instanceof Error && cause.name === 'TimeoutError'
     throw new TtsError(
       timedOut ? 'timeout' : 'upstream-error',
@@ -342,6 +372,7 @@ export async function streamSpeechPcm(
     )
   }
   if (!response.ok || response.body === null) {
+    disposeAbort()
     const raw = await response.text().catch(() => '')
     let param: string | undefined
     let detail = raw.slice(0, 300)
@@ -406,6 +437,7 @@ export async function streamSpeechPcm(
     throw new TtsError('upstream-error', `MiMo TTS stream broke before completion: ${cause instanceof Error ? cause.message : String(cause)}`, cause)
   } finally {
     reader.releaseLock()
+    disposeAbort()
   }
   if (firstChunkMs === null) {
     throw new TtsError('invalid-audio', 'MiMo TTS stream ended without any audio chunk.')
