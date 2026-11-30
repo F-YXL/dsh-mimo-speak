@@ -55,7 +55,7 @@ export const RULES = [
     id: 'email',
     pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
     message: 'e-mail address',
-    allow: match => /@(?:users\.noreply\.github\.com|noreply\.github\.com|example\.(?:com|org|net)|test\.invalid)$/i.test(match),
+    allow: match => /(?:@(?:users\.noreply\.github\.com|noreply\.github\.com)|noreply@github\.com|@example\.(?:com|org|net)|@test\.invalid)$/i.test(match),
   },
   {
     id: 'openai-key',

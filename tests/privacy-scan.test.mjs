@@ -71,6 +71,16 @@ for (const [ruleId, sample] of SAMPLES) {
   })
 }
 
+test('GitHub noreply aliases are allowed', () => {
+  for (const email of [
+    'someone@users.noreply.github.com',
+    'someone@noreply.github.com',
+    'someone@noreply@github.com',
+  ]) {
+    assert.deepEqual(scanText(fake('committer: ', email), 'x.txt'), [])
+  }
+})
+
 test('line numbers point at the offending line', () => {
   const token = fake('gh', 'p_tmczpqqvihejnpgxpndrvbmdry6033551553')
   const findings = scanText(`line one\nline two\nkey = "${token}"\n`, 'x.txt')
