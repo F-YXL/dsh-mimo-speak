@@ -37,11 +37,27 @@ npm run check:privacy
 
 ## Release
 
+Releasing means **publishing to npm**: that is the only channel DSH's built-in update check watches. A bundle installed from `github:`, a git tag, a path, or a tarball is recorded with that spec, is marked `updatable: false`, and never gets an "update available" prompt — no GitHub Release or tag changes that. Once the package is on npm and the user installs it by name (`dsh plugin --profile <profile> add dsh-mimo-speak`), the profile records a registry spec and DSH's refresh offers new versions.
+
+One-time setup:
+
+```sh
+npm login                                   # interactive, one time, per machine
+npm view dsh-mimo-speak version            # expect 404 before the first publish
+```
+
+Each release:
+
 1. `node scripts/pin-dsh-version.mjs <release> --self` when the host release moves; otherwise skip.
 2. `npm run build && npm test && npm run check:privacy`.
-3. Bump `version` in `package.json`, commit, and tag: `git tag v0.1.1 && git push --follow-tags`.
-4. `npm pack` produces `dsh-mimo-speak-<version>.tgz` (never committed).
-5. Install it somewhere clean and click through the card once: `dsh plugin --profile <profile> add ./dsh-mimo-speak-<version>.tgz`.
+3. Bump `version` in `package.json`, commit, and tag: `git tag v0.1.2 && git push --follow-tags`.
+4. `npm publish` — the package is public (`publishConfig.access: "public"`), prebuilt `lib/` is committed, and there are no install scripts, so the publish needs no build permission on the user's machine.
+5. Create the matching GitHub Release so the repo's Releases page and watchers see it: `gh release create v0.1.2 --title v0.1.2 --notes "<what changed>"` (or the web UI). This is for people browsing; it does not drive the in-app update check.
+6. Install it clean by name and click through the card once: `dsh plugin --profile <profile> add dsh-mimo-speak`.
+
+To move an existing git-installed profile onto the npm channel: `dsh plugin --profile <profile> remove dsh-mimo-speak && dsh plugin --profile <profile> add dsh-mimo-speak`. The settings live under the `mimo-speak` namespace in the profile's `cordis.patch.yml` and survive the reinstall.
+
+`npm pack` still produces `dsh-mimo-speak-<version>.tgz` (never committed) for a manual tarball install, but a tarball install is also `updatable: false` — prefer the registry.
 
 ## Hard constraints
 
