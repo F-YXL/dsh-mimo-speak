@@ -16,7 +16,7 @@
  * @module dsh-mimo-speak/client
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
-export type { BundleConfigCardProps, SpeakActionInjected, SpeakActionProps, } from './slots.ts';
+export type { BundleConfigCardProps, SettingsSectionCardProps, SpeakActionInjected, SpeakActionProps, } from './slots.ts';
 /** Required services (cordis fiber inject); remote.credentials stores the API key. */
 export declare const inject: string[];
 /**
