@@ -107,7 +107,7 @@ If you find a vulnerability, use [SECURITY.md](./SECURITY.md), not a public issu
 ```sh
 npm install
 npm run build            # tsc -> lib/node, tsdown -> lib/client.js
-npm test                 # 87 unit tests (node --test)
+npm test                 # 90 unit tests (node --test)
 node scripts/stub-e2e.mjs        # full HTTP round-trip against a local stub, no key needed
 MIMO_API_KEY=... node scripts/live-e2e.mjs   # one real request against the MiMo platform
 ```
@@ -202,6 +202,7 @@ The response carries base64 audio in `choices[0].message.audio.data` — either 
    - 默认风格（如「开心」「语速慢」「东北话」；留空由模型自行判断，推荐）、单次最大字符数、请求超时
    - **试听**：用卡片当前（含未保存修改）的风格/音色合成一句示例，内联播放
    - 标准表单行为：脏值预览、「已覆盖/恢复默认」徽标、保存/放弃、只读部署提示
+   - 同一套设置也出现在 **DSH「设置 → MiMo 朗读」** 页面；两处共用同一表单行为、各自独立保存草稿，互不覆盖
 2. **每条已定稿助手回复底部的音量按钮**
    - 点击 → 宿主合成（Markdown 归一化：不朗读代码块/URL/标记符号）→ 自动播放
    - **进度条可关（默认关）**：关掉只留播放/停止按钮；打开才有可拖动进度条（指针拖拽、单击定位、键盘 ←→/Home/End）
@@ -266,7 +267,7 @@ dsh-mimo-speak/
 │   ├── wav.ts  normalize.ts# PCM→WAV 封装；Markdown→可朗读文本
 │   ├── settings.ts         # 两侧共享：命名空间/路由/默认值/线格式类型
 │   └── client/             # 浏览器半侧：两个 slot 席位、播放器、配置卡片
-├── tests/                  # 87 项单测（node --test）
+├── tests/                  # 90 项单测（node --test）
 └── scripts/
     ├── stub-e2e.mjs        # 本地桩服务端到端（无需真实密钥）
     ├── live-e2e.mjs        # 真实 MiMo API 端到端（需 MIMO_API_KEY）
@@ -277,7 +278,7 @@ dsh-mimo-speak/
 
 ```sh
 npm install
-npm test                          # 87 项单测
+npm test                          # 90 项单测
 npm run build                     # tsc + tsdown → lib/
 node scripts/stub-e2e.mjs         # 真实 HTTP 桩端到端（96,044 字节 WAV）
 npm run check:privacy             # 隐私扫描，必须 0 命中

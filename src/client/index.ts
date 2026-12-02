@@ -31,15 +31,17 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { MIMOSPEAK_NAMESPACE, MIMOSPEAK_PACKAGE_KEY } from '../settings.ts'
 import type { TtsSettings } from '../settings.ts'
 import { BundleConfigCard } from './BundleConfigCard.tsx'
+import { SettingsSectionCard } from './SettingsSectionCard.tsx'
 import { requestSpeech } from './api.ts'
 import { NS, en, zh } from './locales.ts'
+import { SETTINGS_SECTION_ID, SETTINGS_SECTION_ORDER } from './settings-registration.ts'
 import { SpeakAction } from './SpeakAction.tsx'
 import { TtsSettingsController } from './settings-controller.ts'
 import { ensureTtsStatus, ttsStatusStore } from './status.ts'
 import { injectStyles } from './styles.ts'
 
 export type {
-  BundleConfigCardProps, SpeakActionInjected, SpeakActionProps,
+  BundleConfigCardProps, SettingsSectionCardProps, SpeakActionInjected, SpeakActionProps,
 } from './slots.ts'
 
 /** Required services (cordis fiber inject); remote.credentials stores the API key. */
@@ -79,6 +81,29 @@ export function apply(ctx: ClientContext): void {
       return () => { offCard() }
     }),
     'dsh-mimo-speak: plugins-page card',
+  )
+
+  // The same form also has a seat in DSH's global Settings panel. It uses its
+  // own controller so mounting one surface never discards the other's draft;
+  // both are gated on the Host serving the namespace.
+  const settingsController = new TtsSettingsController(
+    ctx.configForms.get<TtsSettings>(MIMOSPEAK_NAMESPACE),
+    async (ref, value) => (await ctx.remote.credentials.set(ref, value)).ok,
+  )
+  ctx.effect(() => () => { settingsController.dispose() }, 'dsh-mimo-speak: settings-section form')
+  ctx.effect(
+    () => ctx.configForms.whileServed([MIMOSPEAK_NAMESPACE], () => {
+      const offSection = ctx.slots.inject('settings.section', () => ctx.slots.register({
+        name: 'settings.section',
+        id: SETTINGS_SECTION_ID,
+        order: SETTINGS_SECTION_ORDER,
+        label: () => t('settingsTitle'),
+        locale: NS,
+        inject: () => settingsController.inject(),
+      }, SettingsSectionCard))
+      return () => { offSection() }
+    }),
+    'dsh-mimo-speak: settings section',
   )
 
   // Automatic read-aloud needs the resolved engine settings before the user

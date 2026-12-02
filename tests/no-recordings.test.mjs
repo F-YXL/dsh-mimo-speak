@@ -66,6 +66,7 @@ test('浏览器半侧不再带语音历史客户端 API 或设置页 slot', () =
   assert.equal(client.includes('resynthesizeRecording'), false, 'client.js 不应再导出 resynthesizeRecording')
   assert.equal(client.includes('deleteRecordingVersion'), false, 'client.js 不应再导出 deleteRecordingVersion')
   assert.equal(client.includes('recordingFileUrl'), false, 'client.js 不应再导出 recordingFileUrl')
-  assert.equal(client.includes('settings.section'), false, 'client.js 不应再注册 settings.section')
   assert.equal(client.includes('RecordingsPage'), false, 'client.js 不应再包含 RecordingsPage')
+  assert.equal(client.includes('Speech history'), false, 'client.js 不应再包含语音历史入口文案')
+  assert.equal(client.includes('语音历史'), false, 'client.js 不应再包含语音历史中文文案')
 })

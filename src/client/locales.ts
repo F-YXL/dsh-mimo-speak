@@ -41,6 +41,7 @@ export type MimottsLocaleKey =
   | 'progressBar' | 'progressBarHint'
   | 'overridden' | 'reset' | 'invalidNumber'
   | 'readOnly' | 'unavailable' | 'save' | 'saving' | 'saveFailed'
+  | 'settingsTitle'
 
 /** English copy. */
 export const en: Record<MimottsLocaleKey, string> = {
@@ -126,6 +127,7 @@ export const en: Record<MimottsLocaleKey, string> = {
   save: 'Save',
   saving: 'Saving…',
   saveFailed: 'The deployment did not accept these values; they were left for you to correct.',
+  settingsTitle: 'MiMo read-aloud',
 }
 
 /** Simplified Chinese copy. */
@@ -212,6 +214,7 @@ export const zh: Record<MimottsLocaleKey, string> = {
   save: '保存',
   saving: '保存中…',
   saveFailed: '本部署没有接受这些值，已保留供你修改。',
+  settingsTitle: 'MiMo 朗读',
 }
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
