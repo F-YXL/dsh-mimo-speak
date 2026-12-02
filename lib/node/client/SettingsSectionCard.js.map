@@ -1,0 +1,1 @@
+{"version":3,"file":"SettingsSectionCard.js","sourceRoot":"","sources":["../../../src/client/SettingsSectionCard.tsx"],"names":[],"mappings":";AAAA;;;;;;GAMG;AAEH,OAAO,EAAE,uBAAuB,EAAE,MAAM,4BAA4B,CAAA;AACpE,OAAO,EAAE,eAAe,EAAE,MAAM,sBAAuB,CAAA;AAGvD;;;;GAIG;AACH,MAAM,UAAU,mBAAmB,CAAC,KAA+B;IACjE,OAAO,KAAC,eAAe,OAAK,KAAK,EAAE,QAAQ,EAAE,uBAAuB,GAAI,CAAA;AAC1E,CAAC"}

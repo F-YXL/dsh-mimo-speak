@@ -58,3 +58,13 @@ export type BundleConfigCardProps =
   PropsRuntime<'plugins.bundle.config'>
   & InjectFace<TtsSettingsInjected>
   & PropsLocale<'settings.mimo-speak'>
+
+/**
+ * Full props of the MiMo page inside the DSH global Settings panel. The
+ * `settings.section` list slot supplies only `close`; that shell affordance is
+ * intentionally unused — saving is owned by the shared form.
+ */
+export type SettingsSectionCardProps =
+  PropsRuntime<'settings.section'>
+  & InjectFace<TtsSettingsInjected>
+  & PropsLocale<'settings.mimo-speak'>
