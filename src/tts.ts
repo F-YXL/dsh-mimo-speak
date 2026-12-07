@@ -12,12 +12,27 @@
  */
 
 import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { clampText, toSpeakableText } from './normalize.ts'
 import { isRiffWav, wrapPcmAsWav } from './wav.ts'
 import {
   DEFAULT_BASE_URL, DEFAULT_CLONE_MODEL, DEFAULT_MAX_CHARS, DEFAULT_MODEL, DEFAULT_TIMEOUT_MS, DEFAULT_VOICE,
 } from './settings.ts'
 import type { TtsErrorCode } from './settings.ts'
+
+/**
+ * Package version for the upstream `user-agent` header, read from
+ * `package.json` so a release needs no second place to bump.
+ */
+const PACKAGE_VERSION: string = (() => {
+  try {
+    // The compiled file lives in `lib/node/`, so the manifest is one level up.
+    return createRequire(import.meta.url)('../package.json').version as string
+  } catch {
+    return 'unknown'
+  }
+})()
+
 /** A synthesis failure carrying a stable, UI-mappable code. */
 export class TtsError extends Error {
   /**
@@ -204,7 +219,7 @@ export async function synthesizeSpeech(
       headers: {
         'content-type': 'application/json',
         'api-key': config.apiKey,
-        'user-agent': 'dsh-mimo-speak/0.1.0',
+        'user-agent': 'dsh-mimo-speak/' + PACKAGE_VERSION,
       },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(config.timeoutMs),
@@ -355,7 +370,7 @@ export async function streamSpeechPcm(
       headers: {
         'content-type': 'application/json',
         'api-key': config.apiKey,
-        'user-agent': 'dsh-mimo-speak/0.1.0',
+        'user-agent': 'dsh-mimo-speak/' + PACKAGE_VERSION,
       },
       body: JSON.stringify(payload),
       signal: abortControl.signal,
