@@ -43,7 +43,7 @@ Web 端改用 `web` profile（`dsh plugin --profile web add dsh-mimo-speak`）�
 **钉住某个版本：**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.2
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.3
 ```
 
 **从 GitHub 安装（开发 / 预发布）：**

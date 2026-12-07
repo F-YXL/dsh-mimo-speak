@@ -24,7 +24,7 @@ Use the `web` profile for the web app (`dsh plugin --profile web add dsh-mimo-sp
 **Pinned release:**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.2
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.3
 ```
 
 **From GitHub (development / pre-release):**
@@ -77,7 +77,7 @@ From a packed tarball:
 
 ```sh
 npm pack
-dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.2.tgz
+dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.3.tgz
 ```
 
 Both source and tarball installs are `updatable: false` inside DSH (no update prompt). Use the npm install for update prompts.
