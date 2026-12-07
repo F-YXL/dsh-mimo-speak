@@ -123,10 +123,16 @@ export const CSS = `
 .mimo-speak-fieldError { margin: 0; font-size: 12px; color: var(--dsw-alias-label-error); }
 
 /* Preset-voice dropdown, styled to sit inside the shared settings form frame
-   like the primitive text fields around it. */
-.mimo-speak-selectField { display: flex; flex-direction: column; gap: 6px; }
+   like the primitive text fields around it. The selectField carries the same
+   12px vertical padding as the primitives' .field, so mixed rows keep one
+   rhythm, and min-width: 0 lets every control shrink instead of widening the
+   scrollable options column. */
+.mimo-speak-selectField { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; min-width: 0; }
+.mimo-speak-selectField > * { max-width: 100%; min-width: 0; }
 .mimo-speak-selectLabel { font-size: 13px; font-weight: 500; line-height: 18px; color: var(--dsw-alias-label-primary); }
 .mimo-speak-select {
+  box-sizing: border-box;
+  width: 100%;
   height: 34px; padding: 0 10px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
