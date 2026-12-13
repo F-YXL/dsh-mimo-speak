@@ -469,6 +469,11 @@ function report(findings, verbose) {
   const shown = verbose ? findings : findings.slice(0, 20)
   for (const finding of shown) {
     console.error(`  ${finding.file}:${finding.line}  [${finding.rule}] ${finding.message}  ${finding.match}`)
+    // Surface masked findings as CI annotations so a failure is diagnosable
+    // from the run page without downloading logs.
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      console.error(`::error title=check-privacy [${finding.rule}]::${finding.file}:${finding.line} ${finding.message} ${finding.match}`)
+    }
   }
   const hidden = findings.length - shown.length
   console.error(`\ncheck-privacy: ${findings.length} finding(s)${hidden > 0 ? `, ${hidden} not shown (use --verbose)` : ''}.`)
