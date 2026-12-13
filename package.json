@@ -1,6 +1,6 @@
 {
   "name": "dsh-mimo-speak",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "MiMo TTS speech for DeepSeek Harness: select a preset voice on the Plugins-page card, read any assistant reply aloud, and optionally auto-read each new reply with the configured voice and style",
   "icon": "./icon.svg",
   "license": "MIT",
@@ -88,19 +88,20 @@
         "0.2.3-alpha.1": "compatible",
         "0.2.3-alpha.2": "compatible",
         "0.2.3-alpha.3": "compatible",
-        "0.2.3-alpha.4": "compatible"
+        "0.2.3-alpha.4": "compatible",
+        "0.3.0-rc.1": "compatible"
       }
     }
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.1 <0.3.0",
+    "dsh": ">=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1",
     "node": ">=22.19.0"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "~3.19.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/cordis": "~4.1.0 || ~4.2.0",
     "@deepseek-ai/dsh-scope": "0.2.2-rc.1",
     "@deepseek-ai/dsh-credentials": "0.2.2-rc.1"
   },
