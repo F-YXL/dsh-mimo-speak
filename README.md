@@ -24,7 +24,7 @@ Use the `web` profile for the web app (`dsh plugin --profile web add dsh-mimo-sp
 **Pinned release:**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.5
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.6
 ```
 
 **From GitHub (development / pre-release):**
@@ -58,7 +58,7 @@ If MiMo fails and the `edge-tts` CLI is installed, the plugin can retry with a M
 
 ## Requirements
 
-- DeepSeek Harness `0.2.2-rc.1` (the package declares `engines.dsh: ">=0.2.2-rc.1 <0.3.0"`)
+- DeepSeek Harness `0.2.2-rc.1` (the package declares `engines.dsh: ">=0.2.2-rc.1 <0.4.0"`)
 - Node.js `>= 22.19`
 - A MiMo API key from https://api.xiaomimimo.com, needed at runtime only
 
@@ -77,7 +77,7 @@ From a packed tarball:
 
 ```sh
 npm pack
-dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.5.tgz
+dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.6.tgz
 ```
 
 Both source and tarball installs are `updatable: false` inside DSH (no update prompt). Use the npm install for update prompts.
@@ -134,8 +134,8 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the version-
 
 The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. Two declarations do the gating:
 
-- `dsh.compatibility.dshReleases` lists the releases this build supports (`every release in the `engines.dsh` range, currently `0.2.2-rc.1`–`rc.5` and `0.2.3-alpha.1`–`alpha.4`, each `"compatible"``). The installer refuses or warns when the host version is not on the list.
-- `engines.dsh` is an npm-style range (`>=0.2.2-rc.1 <0.3.0`).
+- `dsh.compatibility.dshReleases` lists the releases this build supports (`every release in the `engines.dsh` range, currently `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, and `0.3.0-rc.1`, each `"compatible"``). The installer refuses or warns when the host version is not on the list.
+- `engines.dsh` is an npm-style range (`>=0.2.2-rc.1 <0.4.0`).
 
 Two things to watch:
 

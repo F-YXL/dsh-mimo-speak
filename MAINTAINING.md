@@ -62,7 +62,7 @@ To move an existing git-installed profile onto the npm channel: `dsh plugin --pr
 
 ## Hard constraints
 
-- `engines.dsh` is pinned to `>=0.2.2-rc.1 <0.3.0`. Before moving the host, run `scripts/pin-dsh-version.mjs`; it aligns `dsh-*`, `cordis`, `schemastery`, `engines.dsh` and the `compatibility` field together.
+- `engines.dsh` is pinned to `>=0.2.2-rc.1 <0.4.0`. Before moving the host, run `scripts/pin-dsh-version.mjs`; it aligns `dsh-*`, `cordis`, `schemastery`, `engines.dsh` and the `compatibility` field together.
 - The API key lives in the host credential store only. It must never appear in `cordis.patch.yml`, examples, fixtures, logs or tests.
 - Synthesis goes through the host route `/api/mimo-speak/synthesize`, and every route passes the host connection fence before touching the key (`connection.admit` on DSH 0.2.3 via a context that injected `connection.authentication`; `connection.requestRejection` on 0.2.2 — see `connectionRejection` in `src/index.ts`).
 - The agent tool's boundary is "produce a file, do not send a message": `mimo-tts-say` writes into `<workspace>/tts/` and returns the path.

@@ -4,7 +4,7 @@
 
 把助手回复「读出来」的 DSH 插件：**「插件」页与「设置」页里的配置卡片** + **每条已定稿助手回复动作行里的音量按钮** + **带可拖动进度条的内联播放器**。语音由小米 MiMo TTS（`mimo-v2.5-tts`）合成，API Key 只存在于宿主侧，浏览器只发送文本、收到 WAV。
 
-面向 **deepseek-harness `0.2.2-rc.1`**（`engines.dsh: ">=0.2.2-rc.1 <0.3.0"`）。
+面向 **deepseek-harness `0.2.2-rc.1`**（`engines.dsh: ">=0.2.2-rc.1 <0.4.0"`）。
 
 ## 功能
 
@@ -99,7 +99,7 @@ dsh plugin --profile <profile> add @deepseek-ai/dsh-experimental-voice-input-bun
 
 ```
 dsh-mimo-speak/
-├── package.json            # dsh.bundle + dsh.client manifest，engines.dsh 锁 >=0.2.2-rc.1 <0.3.0
+├── package.json            # dsh.bundle + dsh.client manifest，engines.dsh 锁 >=0.2.2-rc.1 <0.4.0
 ├── cordis.patch.yml        # bundle 层：插入 id: mimo-speak 行（两侧共用）
 ├── tsconfig.json           # tsc → lib/node（Node 半侧 + 类型）
 ├── tsdown.config.ts        # 官方 clientBundle 的树外复刻 → lib/client.js
@@ -132,7 +132,7 @@ npm run check:privacy             # 隐私扫描，必须 0 命中
 **分发不会按宿主版本自动下载对应适配版本。** 本插件打包时把 `@deepseek-ai/dsh-*` 依赖锁死在某一个 release（当前 0.2.2-rc.1），别人拉到的就是同一份 `package.json`。真正的版本闸门是两处兼容性声明：
 
 - `dsh.compatibility.dshReleases`：官方字段，精确列出本包适配的 release。安装器/市场在对方 dsh 版本不在白名单时**拒绝或警告**。
-- `engines.dsh`：npm 风格的范围闸门（当前 `>=0.2.2-rc.1 <0.3.0`）。
+- `engines.dsh`：npm 风格的范围闸门（当前 `>=0.2.2-rc.1 <0.4.0`）。
 
 运行时实际用的 `@deepseek-ai/dsh-*` 实例由**宿主 dsh 自带**，插件代码只是复用宿主环境里的版本。想让旧版 dsh 也能用，得单独发一份 pin 回旧版本的包（`scripts/pin-dsh-version.mjs` 一键生成），即「多版本并行发布」。
 
