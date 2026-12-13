@@ -43,7 +43,7 @@ Web 端改用 `web` profile（`dsh plugin --profile web add dsh-mimo-speak`）�
 **钉住某个版本：**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.3
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.4
 ```
 
 **从 GitHub 安装（开发 / 预发布）：**
@@ -110,7 +110,7 @@ dsh-mimo-speak/
 │   ├── wav.ts  normalize.ts# PCM→WAV 封装；Markdown→可朗读文本
 │   ├── settings.ts         # 两侧共享：命名空间/路由/默认值/线格式类型
 │   └── client/             # 浏览器半侧：三个 slot 席位、播放器、配置卡片
-├── tests/                  # 90 项单测（node --test）
+├── tests/                  # 96 项单测（node --test）
 └── scripts/
     ├── stub-e2e.mjs        # 本地桩服务端到端（无需真实密钥）
     ├── live-e2e.mjs        # 真实 MiMo API 端到端（需 MIMO_API_KEY）
@@ -121,7 +121,7 @@ dsh-mimo-speak/
 
 ```sh
 npm install
-npm test                          # 90 项单测
+npm test                          # 96 项单测
 npm run build                     # tsc + tsdown → lib/
 node scripts/stub-e2e.mjs         # 真实 HTTP 桩端到端（96,044 字节 WAV）
 npm run check:privacy             # 隐私扫描，必须 0 命中

@@ -13,6 +13,7 @@
  * turned off because this plugin contributes that card itself.
  * @module dsh-mimo-speak
  */
+import type { IncomingMessage } from 'node:http';
 import type { Context, Volatile } from '@deepseek-ai/cordis';
 import z from '@deepseek-ai/schemastery';
 import type { FallbackEngine, ReadScope } from './settings.ts';
@@ -88,6 +89,45 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     muteWhileRecording: z<boolean, boolean, "volatile-defined">;
 }>>, "plain">;
 /**
+ * Structural view of the host `connection` service across DSH releases.
+ * DSH 0.2.2 exposes `requestRejection(req)`; DSH 0.2.3 removed it in favour
+ * of `admit(request)` (issue #5). The pinned 0.2.2 types declare only the
+ * old contract, so both members are optional here and probed at runtime.
+ */
+interface ConnectionFence {
+    admit?(request: {
+        headers: IncomingMessage['headers'];
+        method: string | undefined;
+        url: string | undefined;
+        socket: IncomingMessage['socket'];
+    }): {
+        peer?: unknown;
+        rejection?: number;
+    };
+    requestRejection?(req: IncomingMessage): number | undefined;
+}
+/**
+ * Decide whether the connection fence refuses one request.
+ *
+ * `admit()` internally reads the `connection.authentication` sub-service
+ * through the caller's context, so it must be called on a context that
+ * injected that service (`authConnection`); calling it on the plain route
+ * context throws in DSH 0.2.3. That service does not exist in DSH 0.2.2, so
+ * it cannot join the route registration inject — the routes would never
+ * register on the old runtime. Instead a separate inject captures the
+ * authentication-scoped context when the runtime provides it, and this
+ * function prefers it, falls back to `requestRejection`, and fails closed
+ * (503) when neither contract is usable rather than serving an
+ * unauthenticated request that spends the operator's API credits.
+ *
+ * @param connection - connection service from the route context.
+ * @param authConnection - connection service from a context that injected
+ * `connection.authentication`, when the runtime provides that service.
+ * @param req - incoming HTTP request.
+ * @returns refusal status, or `undefined` to let the request through.
+ */
+export declare function connectionRejection(connection: ConnectionFence, authConnection: ConnectionFence | undefined, req: IncomingMessage): number | undefined;
+/**
  * Host registration: the settings presentation policy, the agent tool, and
  * the Web routes.
  * @param ctx - plugin context; the routes appear when `webServer` and
@@ -95,3 +135,4 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
  * @param config - live volatile settings.
  */
 export declare function apply(ctx: Context, config: Config): void;
+export {};

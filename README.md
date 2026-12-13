@@ -24,7 +24,7 @@ Use the `web` profile for the web app (`dsh plugin --profile web add dsh-mimo-sp
 **Pinned release:**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.3
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.4
 ```
 
 **From GitHub (development / pre-release):**
@@ -77,7 +77,7 @@ From a packed tarball:
 
 ```sh
 npm pack
-dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.3.tgz
+dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.4.tgz
 ```
 
 Both source and tarball installs are `updatable: false` inside DSH (no update prompt). Use the npm install for update prompts.
@@ -110,7 +110,7 @@ To keep the key out of the profile config, override the row in your profile's `c
 
 ## Security
 
-The API key is written through the host credential store (`credentials/set`) and never ends up in a repo file, a log line or the browser. Every `/api/mimo-speak/*` route passes `ctx.connection.requestRejection` first, so a request from outside the app's trusted origin is refused before any key is used. Request bodies are capped at 1 MiB; overlong text is cut at a sentence boundary.
+The API key is written through the host credential store (`credentials/set`) and never ends up in a repo file, a log line or the browser. Every `/api/mimo-speak/*` route passes the host connection fence first (`connection.admit` on DSH 0.2.3, `connection.requestRejection` on 0.2.2), so a request from outside the app's trusted origin is refused before any key is used. Request bodies are capped at 1 MiB; overlong text is cut at a sentence boundary.
 
 `npm run check:privacy` scans every tracked file for credentials, home paths and email addresses, plus names or hostnames you list in the git-ignored `.privacy-markers`. `npm run check:privacy:history` also walks every blob and commit identity in the history, because `git log -p` publishes the past too. CI runs the file scan on every push.
 
@@ -121,7 +121,7 @@ If you find a vulnerability, use [SECURITY.md](./SECURITY.md), not a public issu
 ```sh
 npm install
 npm run build            # tsc -> lib/node, tsdown -> lib/client.js
-npm test                 # 90 unit tests (node --test)
+npm test                 # 96 unit tests (node --test)
 node scripts/stub-e2e.mjs        # full HTTP round-trip against a local stub, no key needed
 MIMO_API_KEY=... node scripts/live-e2e.mjs   # one real request against the MiMo platform
 ```
@@ -134,7 +134,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the version-
 
 The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. Two declarations do the gating:
 
-- `dsh.compatibility.dshReleases` lists the releases this build supports (`{ "0.2.2-rc.1": "compatible" }`). The installer refuses or warns when the host version is not on the list.
+- `dsh.compatibility.dshReleases` lists the releases this build supports (`{ "0.2.2-rc.1": "compatible", "0.2.3-alpha.4": "compatible" }`). The installer refuses or warns when the host version is not on the list.
 - `engines.dsh` is an npm-style range (`>=0.2.2-rc.1 <0.3.0`).
 
 Two things to watch:
@@ -159,7 +159,7 @@ node scripts/pin-dsh-version.mjs <release> --dry-run  # preview only
 | [Plugin configuration](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/user/develop/basic/config.zh.md) (no hardcoded knobs) | every parameter is a Schemastery Config field with `.volatile()`; the key is `role('credential-ref')` |
 | [Instant config forms](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/cookbook/adding-a-settings-card.zh.md) | `ctx.configForms` (`mimo-speak` namespace) + the standard `SettingsFormModel` form |
 | [Web client slots](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/subsystems/slots.zh.md) | three seats: `plugins.bundle.config`, `settings.section` and `conversation.chat.assistant-actions` |
-| [Web server](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/subsystems/web-server.zh.md) | five routes under `/api/mimo-speak/*`, each behind `ctx.connection.requestRejection` (Host/Origin + browser auth), so a bare LAN request cannot spend your API quota |
+| [Web server](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/docs/subsystems/web-server.zh.md) | five routes under `/api/mimo-speak/*`, each behind the host connection fence (Host/Origin + browser auth; `admit` on DSH 0.2.3, `requestRejection` on 0.2.2), so a bare LAN request cannot spend your API quota |
 | [Client module system](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.1/packages/client/modules/README.zh.md) | `lib/client.js` is a lazy-CJS factory (`window.__ModuleLoader__.load`); the build-time purity gate keeps cross-plugin imports type-only |
 
 ## MiMo wire format

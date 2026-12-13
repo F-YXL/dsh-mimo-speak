@@ -138,6 +138,64 @@ function effectiveModelOf(engine: ReturnType<typeof resolveEngineConfig>): strin
 }
 
 /**
+ * Structural view of the host `connection` service across DSH releases.
+ * DSH 0.2.2 exposes `requestRejection(req)`; DSH 0.2.3 removed it in favour
+ * of `admit(request)` (issue #5). The pinned 0.2.2 types declare only the
+ * old contract, so both members are optional here and probed at runtime.
+ */
+interface ConnectionFence {
+  admit?(request: {
+    headers: IncomingMessage['headers']
+    method: string | undefined
+    url: string | undefined
+    socket: IncomingMessage['socket']
+  }): { peer?: unknown; rejection?: number }
+  requestRejection?(req: IncomingMessage): number | undefined
+}
+
+/**
+ * Decide whether the connection fence refuses one request.
+ *
+ * `admit()` internally reads the `connection.authentication` sub-service
+ * through the caller's context, so it must be called on a context that
+ * injected that service (`authConnection`); calling it on the plain route
+ * context throws in DSH 0.2.3. That service does not exist in DSH 0.2.2, so
+ * it cannot join the route registration inject — the routes would never
+ * register on the old runtime. Instead a separate inject captures the
+ * authentication-scoped context when the runtime provides it, and this
+ * function prefers it, falls back to `requestRejection`, and fails closed
+ * (503) when neither contract is usable rather than serving an
+ * unauthenticated request that spends the operator's API credits.
+ *
+ * @param connection - connection service from the route context.
+ * @param authConnection - connection service from a context that injected
+ * `connection.authentication`, when the runtime provides that service.
+ * @param req - incoming HTTP request.
+ * @returns refusal status, or `undefined` to let the request through.
+ */
+export function connectionRejection(
+  connection: ConnectionFence,
+  authConnection: ConnectionFence | undefined,
+  req: IncomingMessage,
+): number | undefined {
+  if (authConnection !== undefined && typeof authConnection.admit === 'function') {
+    const admission = authConnection.admit({
+      headers: req.headers,
+      method: req.method,
+      url: req.url,
+      socket: req.socket,
+    })
+    return typeof admission?.rejection === 'number' ? admission.rejection : undefined
+  }
+  if (typeof connection.requestRejection === 'function') {
+    return connection.requestRejection(req)
+  }
+  // DSH 0.2.3 before the authentication scope is ready, or a runtime with
+  // neither contract: fail closed instead of throwing or letting it pass.
+  return 503
+}
+
+/**
  * Host registration: the settings presentation policy, the agent tool, and
  * the Web routes.
  * @param ctx - plugin context; the routes appear when `webServer` and
@@ -176,11 +234,29 @@ export function apply(ctx: Context, config: Config): void {
     }, 'dsh-mimo-speak: say tool')
   })
 
+  // DSH 0.2.3: `connection.admit()` reads the `connection.authentication`
+  // sub-service through the caller's context, so capture a context that
+  // injected it for the fence below. This stays a separate inject because
+  // DSH 0.2.2 has no such service: adding it to the route inject would keep
+  // the routes from ever registering there. On 0.2.2 this callback simply
+  // never runs and the fence uses `requestRejection` as before.
+  let authChild: Context | undefined
+  ctx.inject(['connection', 'connection.authentication'], (child) => {
+    authChild = child
+    child.effect(() => () => {
+      if (authChild === child) authChild = undefined
+    }, 'dsh-mimo-speak: connection authentication scope')
+  })
+
   ctx.inject(['webServer', 'connection'], (child) => {
     const fence = (req: IncomingMessage, res: ServerResponse): boolean => {
       // The configured Host/Origin fence plus browser authentication: an
       // unauthenticated LAN request must not spend the operator's API credits.
-      const rejection = child.connection.requestRejection(req)
+      const rejection = connectionRejection(
+        child.connection as unknown as ConnectionFence,
+        authChild?.connection as unknown as ConnectionFence | undefined,
+        req,
+      )
       if (rejection === undefined) return false
       res.statusCode = rejection
       res.end()
