@@ -58,7 +58,7 @@ If MiMo fails and the `edge-tts` CLI is installed, the plugin can retry with a M
 
 ## Requirements
 
-- DeepSeek Harness `0.2.2-rc.1` (the package declares `engines.dsh: ">=0.2.2-rc.1 <0.4.0"`)
+- DeepSeek Harness `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, or `0.3.0-rc.1` (the package declares `engines.dsh: ">=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1"`)
 - Node.js `>= 22.19`
 - A MiMo API key from https://api.xiaomimimo.com, needed at runtime only
 
@@ -110,7 +110,7 @@ To keep the key out of the profile config, override the row in your profile's `c
 
 ## Security
 
-The API key is written through the host credential store (`credentials/set`) and never ends up in a repo file, a log line or the browser. Every `/api/mimo-speak/*` route passes the host connection fence first (`connection.admit` on DSH 0.2.3, `connection.requestRejection` on 0.2.2), so a request from outside the app's trusted origin is refused before any key is used. Request bodies are capped at 1 MiB; overlong text is cut at a sentence boundary.
+The API key is written through the host credential store (`credentials/set`) and never ends up in a repo file, a log line or the browser. Every `/api/mimo-speak/*` route passes the host connection fence first (`connection.admit` on DSH 0.2.3 and 0.3.0-rc.1, `connection.requestRejection` on 0.2.2), so a request from outside the app's trusted origin is refused before any key is used. Request bodies are capped at 1 MiB; overlong text is cut at a sentence boundary.
 
 `npm run check:privacy` scans every tracked file for credentials, home paths and email addresses, plus names or hostnames you list in the git-ignored `.privacy-markers`. `npm run check:privacy:history` also walks every blob and commit identity in the history, because `git log -p` publishes the past too. CI runs the full history scan on every push, and `npm publish` refuses to run unless both scans pass (`prepublishOnly`).
 
@@ -132,10 +132,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the version-
 
 ## Pinning to a dsh release
 
-The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. Two declarations do the gating:
-
-- `dsh.compatibility.dshReleases` lists the releases this build supports (`every release in the `engines.dsh` range, currently `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, and `0.3.0-rc.1`, each `"compatible"``). The installer refuses or warns when the host version is not on the list.
-- `engines.dsh` is an npm-style range (`>=0.2.2-rc.1 <0.4.0`).
+The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. The gate is `engines.dsh`, an npm-style range naming exactly the verified releases (`>=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1`): the installer checks the host version against this range and silently skips the bundle when it does not match. `dsh.compatibility.dshReleases` mirrors the same verified set (`0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, and `0.3.0-rc.1`, each `"compatible"`) as documentation for humans and tooling; the installer does not read it, so it is not a second gate. Unverified releases (for example `0.3.0-alpha.1`, or a future `0.3.0` stable) are deliberately not admitted until they have been checked and added explicitly.
 
 Two things to watch:
 

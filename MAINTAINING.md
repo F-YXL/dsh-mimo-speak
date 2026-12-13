@@ -49,7 +49,7 @@ npm view dsh-mimo-speak version            # expect 404 before the first publish
 
 Each release:
 
-1. `node scripts/pin-dsh-version.mjs <release> --self` when the host release moves; otherwise skip.
+1. When the host release moves: either move the whole pin (`node scripts/pin-dsh-version.mjs <release> --self`) or, to keep older releases supported, follow the multi-version procedure under Hard constraints. Otherwise skip.
 2. `npm run build && npm test && npm run check:privacy:history`. (`npm publish` re-runs both privacy scans via `prepublishOnly` and refuses to publish on findings.)
 3. Bump `version` in `package.json`, commit, and tag: `git tag v0.1.2 && git push --follow-tags`.
 4. `npm publish` — the package is public (`publishConfig.access: "public"`), prebuilt `lib/` is committed, and there are no install scripts, so the publish needs no build permission on the user's machine.
@@ -62,9 +62,9 @@ To move an existing git-installed profile onto the npm channel: `dsh plugin --pr
 
 ## Hard constraints
 
-- `engines.dsh` is pinned to `>=0.2.2-rc.1 <0.4.0`. Before moving the host, run `scripts/pin-dsh-version.mjs`; it aligns `dsh-*`, `cordis`, `schemastery`, `engines.dsh` and the `compatibility` field together.
+- `engines.dsh` admits exactly the verified releases: `>=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1`. The installer reads only this field — `dsh.compatibility.dshReleases` mirrors the same set for humans/tooling and gates nothing. Never widen `engines.dsh` to an unverified line (e.g. `<0.4.0`): that silently admits every future release on that line, including ones that remove host APIs this plugin depends on. To admit a new host release while keeping older ones supported (the multi-version procedure): (1) diff the host packages this plugin touches (`dsh-client-connection` above all) between the last verified release and the candidate; (2) run the isolated-profile smoke test on the candidate (fence: unauthenticated 401, bad Origin 403, authenticated 200); (3) only then add the exact version to both `engines.dsh` (as an `|| =<version>` alternative, or extend the contiguous range if every release in between is verified) and `dsh.compatibility.dshReleases`, and sync README/README.zh/CONTRIBUTING. `scripts/pin-dsh-version.mjs` is only for moving the whole pin to a single new release — it rewrites `dsh-*`, `cordis`, `schemastery`, `engines.dsh` and `compatibility` together and drops older-release support, so do not use it for multi-version widening.
 - The API key lives in the host credential store only. It must never appear in `cordis.patch.yml`, examples, fixtures, logs or tests.
-- Synthesis goes through the host route `/api/mimo-speak/synthesize`, and every route passes the host connection fence before touching the key (`connection.admit` on DSH 0.2.3 via a context that injected `connection.authentication`; `connection.requestRejection` on 0.2.2 — see `connectionRejection` in `src/index.ts`).
+- Synthesis goes through the host route `/api/mimo-speak/synthesize`, and every route passes the host connection fence before touching the key (`connection.admit` on DSH 0.2.3 and 0.3.0-rc.1 via a context that injected `connection.authentication`; `connection.requestRejection` on 0.2.2 — see `connectionRejection` in `src/index.ts`).
 - The agent tool's boundary is "produce a file, do not send a message": `mimo-tts-say` writes into `<workspace>/tts/` and returns the path.
 
 ## Rollback
