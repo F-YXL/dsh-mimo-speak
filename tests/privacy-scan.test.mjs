@@ -18,7 +18,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  RULES, isProbablyText, markerRules, rulesFor, scanHistory, scanRepo, scanText,
+  RULES, isProbablyText, markerRules, rulesFor, scanFilenames, scanHistory, scanIdentities, scanRepo, scanText,
 } from '../scripts/check-privacy.mjs'
 
 /** Join fragments into a fixture value at run time. */
@@ -58,6 +58,11 @@ const SAMPLES = [
   ['private-key', fake('-----BEGIN RSA ', 'PRIVATE KEY-----')],
   ['bearer-token', fake('Authorization: Bearer ', 'abcdefghijklmnopqrstuvwxyz012345')],
   ['assigned-secret', fake('const apiKey = "', 'abc123def456ghixq1', '"')],
+  ['npm-token', fake('token npm', '_abcdefghijklmnopqrstuvwxyz0123456789')],
+  ['jwt', fake('auth ey', 'JhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signaturepart123')],
+  ['private-ip', fake('nas at 192', '.168.1.20 and tailnet 100', '.101.102.103')],
+  ['phone', fake('call +86 138', '00138000 today')],
+  ['assigned-secret', fake('password: ', 'correcthorsebatterystaple')],
 ]
 
 for (const [ruleId, sample] of SAMPLES) {
@@ -180,6 +185,72 @@ test('scanHistory finds a leak that scanRepo cannot see', () => {
       findings.every(f => f.rule !== 'commit-identity'),
       'an example.com committer identity is allowed',
     )
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('loopback and documentation addresses stay clean', () => {
+  assert.deepEqual(scanText('Open http://127.0.0.1:3080 or 192.0.2.10 in docs.', 'x.md'), [])
+})
+
+test('suspicious file names are flagged, ordinary ones are not', () => {
+  const findings = scanFilenames(['.env', 'config/credentials.json', 'deploy.token', '.claude/settings.local.json', 'src/index.ts', '.env.example'])
+  assert.equal(findings.length, 4)
+  assert.ok(findings.every(f => f.rule === 'suspicious-filename'))
+})
+
+test('identity findings are masked and display-name drift is caught', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mimo-ident-'))
+  const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' })
+  try {
+    git('init', '-q')
+    writeFileSync(join(dir, 'a.md'), 'hello\n')
+    git('add', '.')
+    git('-c', 'user.name=Real Name', '-c', 'user.email=12345+handle@users.noreply.github.com',
+      'commit', '-qm', 'one')
+    writeFileSync(join(dir, 'a.md'), 'hello again\n')
+    git('add', '.')
+    git('-c', 'user.name=Someone', '-c', fake('user.email=someone@', 'personal.example'),
+      'commit', '-qm', 'two')
+    const findings = scanIdentities(dir)
+    assert.ok(findings.some(f => f.rule === 'commit-identity-name'))
+    assert.ok(findings.some(f => f.rule === 'commit-identity'))
+    for (const finding of findings) {
+      assert.ok(!finding.match.includes('@'), 'finding must not echo the mailbox')
+      assert.ok(!finding.match.includes('Real'), 'finding must not echo the display name')
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('scanHistory scans commit messages too', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mimo-msg-'))
+  const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' })
+  try {
+    git('init', '-q')
+    writeFileSync(join(dir, 'a.md'), 'hello\n')
+    git('add', '.')
+    git('-c', 'user.name=handle', '-c', 'user.email=12345+handle@users.noreply.github.com',
+      'commit', '-qm', fake('note: reach me at per', 'son@', 'corp.example'))
+    const findings = scanHistory(dir)
+    assert.ok(findings.some(f => f.rule === 'email' && f.file.startsWith('(commit message)')))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('old-form noreply mailbox still gets the display-name check', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mimo-ident2-'))
+  const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' })
+  try {
+    git('init', '-q')
+    writeFileSync(join(dir, 'a.md'), 'hello\n')
+    git('add', '.')
+    git('-c', 'user.name=Real Name', '-c', 'user.email=handle@users.noreply.github.com',
+      'commit', '-qm', 'one')
+    assert.ok(scanIdentities(dir).some(f => f.rule === 'commit-identity-name'))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

@@ -42,6 +42,13 @@ yarn-error.log*
 .npmrc
 .npmrc.*
 *.secret
+credentials.json
+credentials.yaml
+*.token
+*.token.json
+id_rsa*
+id_ed25519*
+*.keystore
 
 # ── 编辑器 / 系统 ─────────────────────────────────────
 .vscode/*
@@ -77,3 +84,10 @@ tts/
 
 # ── 本机隐私标记表（脚本读它，但它本身绝不入库）────────────
 .privacy-markers
+
+# ── AI agent 本地配置（可能含个人路径/环境变量，绝不入库）──────
+.claude/
+.codex/
+.opencode/
+.cursor/
+settings.local.json

@@ -23,9 +23,10 @@ A restart (or a plugin reload) is still needed before the host re-imports the en
 ```sh
 npm install          # devDependencies; node_modules is not committed, package-lock.json is
 npm run build        # tsc -> lib/node, tsdown -> lib/client.js
-npm test             # 96 unit tests (node --test)
+npm test             # 106 unit tests (node --test)
 node scripts/stub-e2e.mjs
-npm run check:privacy
+npm run check:privacy          # tracked files
+npm run check:privacy:history  # + every historical blob, commit message and identity
 ```
 
 ## Commit conventions
@@ -49,7 +50,7 @@ npm view dsh-mimo-speak version            # expect 404 before the first publish
 Each release:
 
 1. `node scripts/pin-dsh-version.mjs <release> --self` when the host release moves; otherwise skip.
-2. `npm run build && npm test && npm run check:privacy`.
+2. `npm run build && npm test && npm run check:privacy:history`. (`npm publish` re-runs both privacy scans via `prepublishOnly` and refuses to publish on findings.)
 3. Bump `version` in `package.json`, commit, and tag: `git tag v0.1.2 && git push --follow-tags`.
 4. `npm publish` — the package is public (`publishConfig.access: "public"`), prebuilt `lib/` is committed, and there are no install scripts, so the publish needs no build permission on the user's machine.
 5. Create the matching GitHub Release so the repo's Releases page and watchers see it: `gh release create v0.1.2 --title v0.1.2 --notes "<what changed>"` (or the web UI). This is for people browsing; it does not drive the in-app update check.

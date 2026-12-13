@@ -186,8 +186,10 @@ if (pkg.engines?.dsh !== enginesDsh) {
 // 与 engines.dsh（范围）互补，这是 dsh 安装器/市场用来判定"能否装"的精确白名单。
 pkg.dsh = pkg.dsh ?? {}
 pkg.dsh.compatibility = pkg.dsh.compatibility ?? {}
-const newReleases = { [releaseArg]: 'compatible' }
+// 累积而非覆盖：白名单要覆盖 engines.dsh 范围内的每一个已验证 release，
+// 覆盖成单个版本会让中间版本的用户被安装器拦下（0.1.4 的缺口就是这么来的）。
 const prevReleases = pkg.dsh.compatibility.dshReleases ?? {}
+const newReleases = { ...prevReleases, [releaseArg]: 'compatible' }
 if (JSON.stringify(prevReleases) !== JSON.stringify(newReleases)) {
   changes.push(`dsh.compatibility.dshReleases: ${JSON.stringify(prevReleases)} → ${JSON.stringify(newReleases)}`)
   pkg.dsh.compatibility.dshReleases = newReleases

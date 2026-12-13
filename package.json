@@ -1,6 +1,6 @@
 {
   "name": "dsh-mimo-speak",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "MiMo TTS speech for DeepSeek Harness: select a preset voice on the Plugins-page card, read any assistant reply aloud, and optionally auto-read each new reply with the configured voice and style",
   "icon": "./icon.svg",
   "license": "MIT",
@@ -54,7 +54,9 @@
     "build": "tsc -p tsconfig.json && tsdown",
     "test": "node --test tests/*.test.mjs",
     "check:privacy": "node scripts/check-privacy.mjs",
-    "check:privacy:history": "node scripts/check-privacy.mjs --history"
+    "check:privacy:history": "node scripts/check-privacy.mjs --history",
+    "prepublishOnly": "npm run check:privacy && node scripts/check-privacy.mjs --history --require-markers",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dsh": {
     "manifestVersion": 1,
@@ -79,6 +81,13 @@
     "compatibility": {
       "dshReleases": {
         "0.2.2-rc.1": "compatible",
+        "0.2.2-rc.2": "compatible",
+        "0.2.2-rc.3": "compatible",
+        "0.2.2-rc.4": "compatible",
+        "0.2.2-rc.5": "compatible",
+        "0.2.3-alpha.1": "compatible",
+        "0.2.3-alpha.2": "compatible",
+        "0.2.3-alpha.3": "compatible",
         "0.2.3-alpha.4": "compatible"
       }
     }

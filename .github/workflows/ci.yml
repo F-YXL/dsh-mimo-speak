@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # privacy history scan needs every commit
 
       - uses: actions/setup-node@v4
         with:
@@ -48,4 +50,4 @@ jobs:
         run: npm pack --dry-run
 
       - name: Privacy scan
-        run: npm run check:privacy
+        run: npm run check:privacy:history

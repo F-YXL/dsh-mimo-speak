@@ -1,0 +1,4 @@
+#!/bin/sh
+# Privacy gate: never let a push publish what the history scan would flag.
+# Enabled via `git config core.hooksPath .githooks` (npm install / prepare).
+exec node scripts/check-privacy.mjs --history
