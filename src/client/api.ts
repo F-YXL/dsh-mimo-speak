@@ -238,7 +238,13 @@ export async function requestSpeechStream(
 export async function requestSpeechTest(): Promise<TtsTestResult> {
   let response: Response
   try {
-    response = await fetch(MIMOSPEAK_TEST_PATH, { method: 'POST' })
+    // The Host refuses non-JSON POSTs (415) as CSRF depth; send an empty
+    // JSON object even though the probe itself needs no parameters.
+    response = await fetch(MIMOSPEAK_TEST_PATH, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    })
   } catch (error) {
     throw new TtsClientError('generic', error instanceof Error ? error.message : String(error))
   }

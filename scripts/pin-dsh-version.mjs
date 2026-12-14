@@ -8,7 +8,10 @@
  *   - @deepseek-ai/cordis 与 @deepseek-ai/schemastery 是独立版本号，不跟随
  *     release，必须按该 release 的 peer/dependency 实测值取（见下方 npm 查询）；
  *   - 与宿主共享实例的包（cordis、dsh-scope）要同时写在 peerDependencies 与
- *     devDependencies 里；其余 dsh-* 只在 devDependencies（仅类型检查用）。
+ *     devDependencies 里；其余 dsh-* 只在 devDependencies（仅类型检查用）；
+ *   - 安装器只读 engines.dsh，且它必须是显式 =<version> 名单，不能写范围：
+ *     includePrerelease 语义下范围会静默放行未来未验证版本。
+ *     dsh.compatibility.dshReleases 只是镜像同一名单给人/工具看，不构成闸门。
  *
  * 用法：
  *   node scripts/pin-dsh-version.mjs <release> [--self] [--install] [--dry-run]
@@ -51,12 +54,12 @@ function parseArgs(argv) {
   return opts
 }
 
-/** 由 release 算出 engines.dsh 的上界：minor + 1。0.2.0-rc.2 → <0.3.0。 */
-function nextMinorRange(release) {
-  const m = /^(\d+)\.(\d+)\./.exec(release)
-  if (!m) { console.error(`无法从 "${release}" 推算次版本上界，请用 --engines 手动处理`); process.exit(2) }
-  const [, major, minor] = m
-  return `>=${release} <${major}.${Number(minor) + 1}.0`
+/** engines.dsh 只写显式等值：整 pin 移动后只放行这一个已验证 release。 */
+function exactEngines(release) {
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(release)) {
+    console.error(`"${release}" 不是合法的 release 版本号`); process.exit(2)
+  }
+  return `=${release}`
 }
 
 /**
@@ -174,20 +177,21 @@ if (schemRange) {
   }
 }
 
-// 3) engines.dsh 上界随 release 推进。
-const enginesDsh = nextMinorRange(releaseArg)
+// 3) engines.dsh 收敛为这一个 release 的显式等值（整 pin 移动语义）。
+const enginesDsh = exactEngines(releaseArg)
 if (pkg.engines?.dsh !== enginesDsh) {
   changes.push(`engines.dsh: ${pkg.engines?.dsh ?? '(无)'} → ${enginesDsh}`)
   pkg.engines = pkg.engines ?? {}
   pkg.engines.dsh = enginesDsh
 }
 
-// 3.5) dsh.compatibility.dshReleases：官方兼容性声明字段，列明本包适配的 release。
-// 与 engines.dsh（范围）互补，这是 dsh 安装器/市场用来判定"能否装"的精确白名单。
+// 3.5) dsh.compatibility.dshReleases：官方兼容性声明字段，镜像 engines.dsh
+// 的已验证名单给人/工具看。安装器只读 engines.dsh，这个字段不构成闸门。
 pkg.dsh = pkg.dsh ?? {}
 pkg.dsh.compatibility = pkg.dsh.compatibility ?? {}
-// 累积而非覆盖：白名单要覆盖 engines.dsh 范围内的每一个已验证 release，
-// 覆盖成单个版本会让中间版本的用户被安装器拦下（0.1.4 的缺口就是这么来的）。
+// 累积而非覆盖，保留历史已验证记录；但 engines.dsh 已收敛为单个版本时，
+// 两者不再一致，打包测试会失败——维护者须显式决定是保留多版本名单
+// （改走 MAINTAINING 的 multi-version 程序）还是把 compatibility 一并收敛。
 const prevReleases = pkg.dsh.compatibility.dshReleases ?? {}
 const newReleases = { ...prevReleases, [releaseArg]: 'compatible' }
 if (JSON.stringify(prevReleases) !== JSON.stringify(newReleases)) {

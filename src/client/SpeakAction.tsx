@@ -181,7 +181,7 @@ export function SpeakAction(props: SpeakActionProps) {
   const rawText = useChat(snapshot => speakableTextFor(snapshot, messageId, status.readScope))
   const latestId = useHostHook(useChat, (snapshot: ChatSnapshot) => latestAssistantMessageId(snapshot), '')
   const running = useHostHook(useSession, sessionRunning, false)
-  const speakable = useMemo(() => (rawText === undefined ? undefined : toSpeakableText(rawText)), [rawText])
+  const speakable = useMemo(() => (rawText === undefined ? undefined : toSpeakableText(rawText, status.maxChars)), [rawText, status.maxChars])
   const [phase, setPhase] = useState<SpeakPhase>('idle')
   const [failure, setFailure] = useState<TtsClientError | 'empty' | 'unconfigured' | null>(null)
   /** The reply exceeded the character budget, so only its opening is spoken. */

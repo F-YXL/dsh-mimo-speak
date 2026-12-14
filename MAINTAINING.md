@@ -22,8 +22,9 @@ A restart (or a plugin reload) is still needed before the host re-imports the en
 
 ```sh
 npm install          # devDependencies; node_modules is not committed, package-lock.json is
+npm run setup:hooks  # one time per clone: pre-push privacy gate (no prepare script, issue #6)
 npm run build        # tsc -> lib/node, tsdown -> lib/client.js
-npm test             # 106 unit tests (node --test)
+npm test             # 119 unit tests (node --test)
 node scripts/stub-e2e.mjs
 npm run check:privacy          # tracked files
 npm run check:privacy:history  # + every historical blob, commit message and identity
@@ -49,12 +50,21 @@ npm view dsh-mimo-speak version            # expect 404 before the first publish
 
 Each release:
 
+Prerequisite: `.privacy-markers` must exist locally and be populated
+(copy `.privacy-markers.example` and fill it in; never commit it).
+`prepublishOnly` refuses to publish without markers, on any privacy
+finding, with a dirty worktree, or when a fresh build drifts from the
+committed `lib/` — so a publish that starts is a publish that was clean.
+
 1. When the host release moves: either move the whole pin (`node scripts/pin-dsh-version.mjs <release> --self`) or, to keep older releases supported, follow the multi-version procedure under Hard constraints. Otherwise skip.
-2. `npm run build && npm test && npm run check:privacy:history`. (`npm publish` re-runs both privacy scans via `prepublishOnly` and refuses to publish on findings.)
-3. Bump `version` in `package.json`, commit, and tag: `git tag v0.1.2 && git push --follow-tags`.
-4. `npm publish` — the package is public (`publishConfig.access: "public"`), prebuilt `lib/` is committed, and there are no install scripts, so the publish needs no build permission on the user's machine.
-5. Create the matching GitHub Release so the repo's Releases page and watchers see it: `gh release create v0.1.2 --title v0.1.2 --notes "<what changed>"` (or the web UI). This is for people browsing; it does not drive the in-app update check.
-6. Install it clean by name and click through the card once: `dsh plugin --profile <profile> add dsh-mimo-speak`.
+2. Bump `version` in `package.json` and sync every place that repeats it: the pinned-install commands and tarball name in `README.md` / `README.zh.md`, and the test counts in both READMEs and this file. The packaging test fails when the README pins drift from `package.json`.
+3. `npm run build && npm test && node scripts/stub-e2e.mjs && npm run check:privacy:history`, then `npm pack --dry-run` and eyeball the file list and manifest: no `prepare`/`prepack`/install scripts, only the `files` whitelist.
+4. Commit, push, open a PR, wait for CI green, merge to `main`, then tag the merge: `git tag v0.1.2 && git push --follow-tags`.
+5. `npm publish` — the package is public (`publishConfig.access: "public"`), prebuilt `lib/` is committed, and no install/build script runs on the user's machine (the `prepare` hook wiring was removed in 0.1.7; contributors opt in via `npm run setup:hooks`), so installing needs no build permission and no pnpm `allowBuilds` entry — from npm, `github:`, or a path alike.
+6. Verify the publish landed: `npm view dsh-mimo-speak version` shows the new version as `latest`, and `npm view dsh-mimo-speak maintainers` shows only the dedicated alias mailbox.
+7. Create the matching GitHub Release so the repo's Releases page and watchers see it: `gh release create v0.1.2 --title v0.1.2 --notes "<what changed>"` (or the web UI). This is for people browsing; it does not drive the in-app update check.
+8. Reply to and close any issue the release fixes, naming the fixed version.
+9. Install it clean by name and click through the card once: `dsh plugin --profile <profile> add dsh-mimo-speak`.
 
 To move an existing git-installed profile onto the npm channel: `dsh plugin --profile <profile> remove dsh-mimo-speak && dsh plugin --profile <profile> add dsh-mimo-speak`. The settings live under the `mimo-speak` namespace in the profile's `cordis.patch.yml` and survive the reinstall.
 
@@ -62,7 +72,7 @@ To move an existing git-installed profile onto the npm channel: `dsh plugin --pr
 
 ## Hard constraints
 
-- `engines.dsh` admits exactly the verified releases: `>=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1`. The installer reads only this field — `dsh.compatibility.dshReleases` mirrors the same set for humans/tooling and gates nothing. Never widen `engines.dsh` to an unverified line (e.g. `<0.4.0`): that silently admits every future release on that line, including ones that remove host APIs this plugin depends on. To admit a new host release while keeping older ones supported (the multi-version procedure): (1) diff the host packages this plugin touches (`dsh-client-connection` above all) between the last verified release and the candidate; (2) run the isolated-profile smoke test on the candidate (fence: unauthenticated 401, bad Origin 403, authenticated 200); (3) only then add the exact version to both `engines.dsh` (as an `|| =<version>` alternative, or extend the contiguous range if every release in between is verified) and `dsh.compatibility.dshReleases`, and sync README/README.zh/CONTRIBUTING. `scripts/pin-dsh-version.mjs` is only for moving the whole pin to a single new release — it rewrites `dsh-*`, `cordis`, `schemastery`, `engines.dsh` and `compatibility` together and drops older-release support, so do not use it for multi-version widening.
+- `engines.dsh` admits exactly the verified releases, as an explicit list: `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1`. The installer reads only this field — `dsh.compatibility.dshReleases` mirrors the same set for humans/tooling and gates nothing. Never write `engines.dsh` as a range (`>=… <…`): under the installer's includePrerelease semantics a range silently admits unverified future releases on that line, including ones that remove host APIs this plugin depends on. The `dsh-scope`/`dsh-credentials` peer lists mirror the same explicit set, and the cordis peer (`~4.1.0 || ~4.2.0-alpha.1`) covers the cordis each verified host ships, `4.2.0-alpha.*` included. To admit a new host release while keeping older ones supported (the multi-version procedure): (1) diff the host packages this plugin touches (`dsh-client-connection` above all) between the last verified release and the candidate; (2) run the isolated-profile smoke test on the candidate (fence: unauthenticated 401, bad Origin 403, authenticated 200); (3) only then add the exact version as an `|| =<version>` alternative to `engines.dsh` and both peer lists, add it to `dsh.compatibility.dshReleases`, and sync README/README.zh/CONTRIBUTING. The packaging test enforces the sync. `scripts/pin-dsh-version.mjs` is only for moving the whole pin to a single new release — it rewrites `dsh-*`, `cordis`, `schemastery`, `engines.dsh` and `compatibility` together and drops older-release support, so do not use it for multi-version widening.
 - The API key lives in the host credential store only. It must never appear in `cordis.patch.yml`, examples, fixtures, logs or tests.
 - Synthesis goes through the host route `/api/mimo-speak/synthesize`, and every route passes the host connection fence before touching the key (`connection.admit` on DSH 0.2.3 and 0.3.0-rc.1 via a context that injected `connection.authentication`; `connection.requestRejection` on 0.2.2 — see `connectionRejection` in `src/index.ts`).
 - The agent tool's boundary is "produce a file, do not send a message": `mimo-tts-say` writes into `<workspace>/tts/` and returns the path.

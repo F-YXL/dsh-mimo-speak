@@ -31,8 +31,11 @@ details, and any credential (API key, token, password, private key).
    gate, CI is only a backstop. `npm publish` refuses to run unless both
    scans pass with markers present (`prepublishOnly --require-markers`),
    and the tracked `.githooks/pre-push` hook runs the history scan before
-   any push leaves the machine (enabled by `npm install` via `prepare`;
-   verify `git config core.hooksPath` if you cloned without installing). Never bypass, weaken, or silence a finding to
+   any push leaves the machine (enable it once per clone with
+   `npm run setup:hooks`; verify `git config core.hooksPath`). There is
+   deliberately no `prepare` script: pnpm refuses git dependencies whose
+   `prepare` it may not run, which broke `github:` installs (issue #6).
+   Never re-add `prepare`/`prepack`/install scripts to `package.json`. Never bypass, weaken, or silence a finding to
    get a release out — fix the finding, or stop and ask the maintainer.
    The `privacy-scan:allow` suppression token is only for deliberate test
    fixtures assembled at run time, never for a real value.
@@ -86,10 +89,13 @@ details, and any credential (API key, token, password, private key).
   `npm run build` and commit `lib/` in the same commit. CI fails on drift.
 - A behaviour change needs a test that fails without it. "It builds" is
   not verification; run `npm test` and `node scripts/stub-e2e.mjs`.
-- `dsh.compatibility.dshReleases` is the installer's exact whitelist and
-  must list **every** host release in the `engines.dsh` range that this
-  build supports — not just the newest. `scripts/pin-dsh-version.mjs`
-  accumulates entries; never hand-trim the list to one version.
+- The installer reads **only** `engines.dsh`, which must stay an explicit
+  `=<version> || …` list of verified host releases — never a range, which
+  under includePrerelease semantics silently admits unverified future
+  releases. `dsh.compatibility.dshReleases` mirrors that same set for
+  humans/tooling and gates nothing; keep the two (and the
+  `dsh-scope`/`dsh-credentials` peer lists) in sync — the packaging test
+  fails when they drift. Never hand-trim the list to one version.
 - Release steps live in [MAINTAINING.md](./MAINTAINING.md); contributor
   rules in [CONTRIBUTING.md](./CONTRIBUTING.md). If this file and those
   disagree on privacy, this file wins.

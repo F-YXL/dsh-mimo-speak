@@ -18,7 +18,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
-  RULES, isProbablyText, markerRules, rulesFor, scanFilenames, scanHistory, scanIdentities, scanRepo, scanText,
+  RULES, isProbablyText, markerRules, noreplyHandle, rulesFor, scanFilenames, scanHistory, scanIdentities, scanRepo, scanText,
 } from '../scripts/check-privacy.mjs'
 
 /** Join fragments into a fixture value at run time. */
@@ -251,6 +251,51 @@ test('old-form noreply mailbox still gets the display-name check', () => {
     git('-c', 'user.name=Real Name', '-c', 'user.email=handle@users.noreply.github.com',
       'commit', '-qm', 'one')
     assert.ok(scanIdentities(dir).some(f => f.rule === 'commit-identity-name'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('every noreply form encodes its handle except GitHub itself', () => {
+  assert.equal(noreplyHandle('12345+handle@users.noreply.github.com'), 'handle')
+  assert.equal(noreplyHandle('handle@users.noreply.github.com'), 'handle')
+  assert.equal(noreplyHandle('handle@noreply.github.com'), 'handle')
+  assert.equal(noreplyHandle('noreply@github.com'), undefined)
+  assert.equal(noreplyHandle(fake('someone@', 'personal.example')), undefined)
+})
+
+test('bare-domain noreply mailbox still gets the display-name check', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mimo-ident3-'))
+  const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' })
+  try {
+    git('init', '-q')
+    writeFileSync(join(dir, 'a.md'), 'hello\n')
+    git('add', '.')
+    git('-c', 'user.name=Real Name', '-c', 'user.email=handle@noreply.github.com',
+      'commit', '-qm', 'one')
+    assert.ok(scanIdentities(dir).some(f => f.rule === 'commit-identity-name'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('scanHistory flags a deleted file by its historical name', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mimo-histname-'))
+  const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' })
+  try {
+    git('init', '-q')
+    writeFileSync(join(dir, 'deploy.token'), 'harmless contents\n')
+    git('add', '.')
+    git('-c', 'user.name=handle', '-c', 'user.email=12345+handle@users.noreply.github.com',
+      'commit', '-qm', 'add')
+    git('rm', '-q', 'deploy.token')
+    git('-c', 'user.name=handle', '-c', 'user.email=12345+handle@users.noreply.github.com',
+      'commit', '-qm', 'drop')
+    assert.deepEqual(scanRepo(dir), [], 'the current tree is clean')
+    assert.ok(
+      scanHistory(dir).some(f => f.rule === 'suspicious-filename'),
+      'the historical file name must still be reported',
+    )
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
