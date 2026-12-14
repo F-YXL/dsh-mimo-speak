@@ -163,6 +163,10 @@ POST {baseUrl}/chat/completions
 - Desktop（Electron）走 IPC 桥接 fetch，路由路径不变。
 - 语音输入（麦克风）是官方 `@deepseek-ai/dsh-experimental-voice-input-bundle` 的职责，本插件不重复实现。
 
+## 鸣谢
+
+感谢 [@strange2000](https://github.com/strange2000) 两次非常详细的 bug 报告：定位 DSH 0.2.3 移除了连接围栏接口（[#5](https://github.com/F-YXL/dsh-mimo-speak/issues/5)，0.1.4 修复），以及指出随包发布的 `prepare` 脚本会堵死 pnpm ≥10 的 git 协议安装（[#6](https://github.com/F-YXL/dsh-mimo-speak/issues/6)，0.1.7 修复）。这样高质量的报告让插件对所有用户都更好。
+
 ## 许可证
 
 [MIT](./LICENSE) © F-YXL。**MIT 允许商用**——这是它和「禁止商用」许可证的关键区别；如果你需要禁止商用，请自行更换为 PolyForm Noncommercial 等非开源许可证。
