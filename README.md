@@ -4,7 +4,6 @@ English | [中文](README.zh.md)
 
 [![CI](https://github.com/F-YXL/dsh-mimo-speak/actions/workflows/ci.yml/badge.svg)](https://github.com/F-YXL/dsh-mimo-speak/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-[![dsh](https://img.shields.io/badge/dsh-0.2.2--rc.1-6e56cf)](https://github.com/deepseek-ai/deepseek-harness)
 [![node](https://img.shields.io/badge/node-%3E%3D22.19-339933)](https://nodejs.org)
 
 Reads assistant replies out loud in [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), using Xiaomi MiMo TTS.
@@ -24,7 +23,7 @@ Use the `web` profile for the web app (`dsh plugin --profile web add dsh-mimo-sp
 **Pinned release:**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.6
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.7
 ```
 
 **From GitHub (development / pre-release):**
@@ -32,6 +31,13 @@ dsh plugin --profile desktop add dsh-mimo-speak@0.1.6
 ```sh
 dsh plugin --profile desktop add github:F-YXL/dsh-mimo-speak
 ```
+
+Since 0.1.7 the package carries no `prepare`/install script, so git
+installs need no pnpm build permission (`allowBuilds`) either. Older
+versions (≤0.1.6) fail git installs under pnpm with
+`ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`; either install from npm instead,
+or grant the build in the profile's `pnpm-workspace.yaml`
+(`allowBuilds: { dsh-mimo-speak: true }`).
 
 > Installs from `github:`, a git tag, a path, or a tarball are recorded with that spec and are **not** updatable inside DSH — they never show an "update available" prompt. To update one, remove and re-add it (settings under the `mimo-speak` namespace survive). Prefer the npm install above for automatic update prompts.
 
@@ -58,7 +64,7 @@ If MiMo fails and the `edge-tts` CLI is installed, the plugin can retry with a M
 
 ## Requirements
 
-- DeepSeek Harness `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, or `0.3.0-rc.1` (the package declares `engines.dsh: ">=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1"`)
+- DeepSeek Harness `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, or `0.3.0-rc.1` (the package lists each verified release explicitly in `engines.dsh`)
 - Node.js `>= 22.19`
 - A MiMo API key from https://api.xiaomimimo.com, needed at runtime only
 
@@ -69,7 +75,7 @@ From a checkout. `lib/` is committed prebuilt, so build is only needed after you
 ```sh
 git clone https://github.com/F-YXL/dsh-mimo-speak.git
 cd dsh-mimo-speak
-dsh plugin --profile <profile> add ./dsh-mimo-speak
+dsh plugin --profile <profile> add .
 dsh --profile <profile> --dump-config | grep mimo-speak   # expect a "# == dsh-mimo-speak" layer
 ```
 
@@ -77,7 +83,7 @@ From a packed tarball:
 
 ```sh
 npm pack
-dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.6.tgz
+dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.7.tgz
 ```
 
 Both source and tarball installs are `updatable: false` inside DSH (no update prompt). Use the npm install for update prompts.
@@ -100,17 +106,17 @@ Both source and tarball installs are `updatable: false` inside DSH (no update pr
 | `fallbackEngine` | `none` | `none` or `edge` |
 | `edgeVoice` | `zh-CN-XiaoxiaoNeural` (Xiaoxiao) | any `edge-tts` voice id |
 
-To keep the key out of the profile config, override the row in your profile's `cordis.patch.yml`:
+The key itself never goes in the profile config: paste it into the plugin card and it is stored in the host credential store under the `apiKeyEnv` reference (default `MIMO_API_KEY`). If you stored it under a different reference name, override the row in your profile's `cordis.patch.yml` with that name — the value is the reference name, not the key:
 
 ```yaml
 - id: mimo-speak
   config:
-    apiKey: !!js process.env.MIMO_API_KEY
+    apiKeyEnv: MIMO_API_KEY
 ```
 
 ## Security
 
-The API key is written through the host credential store (`credentials/set`) and never ends up in a repo file, a log line or the browser. Every `/api/mimo-speak/*` route passes the host connection fence first (`connection.admit` on DSH 0.2.3 and 0.3.0-rc.1, `connection.requestRejection` on 0.2.2), so a request from outside the app's trusted origin is refused before any key is used. Request bodies are capped at 1 MiB; overlong text is cut at a sentence boundary.
+The API key is written through the host credential store (`credentials/set`) and never ends up in a repo file, a log line or the browser. Every `/api/mimo-speak/*` route passes the host connection fence first (`connection.admit` on DSH 0.2.3 and 0.3.0-rc.1, `connection.requestRejection` on 0.2.2), so a request from outside the app's trusted origin is refused before any key is used. The fence fails closed on malformed admissions, and POST routes refuse non-JSON content types (`415`). Request bodies are capped at 1 MiB; overlong text is cut at a sentence boundary.
 
 `npm run check:privacy` scans every tracked file for credentials, home paths and email addresses, plus names or hostnames you list in the git-ignored `.privacy-markers`. `npm run check:privacy:history` also walks every blob and commit identity in the history, because `git log -p` publishes the past too. CI runs the full history scan on every push, and `npm publish` refuses to run unless both scans pass (`prepublishOnly`).
 
@@ -120,8 +126,9 @@ If you find a vulnerability, use [SECURITY.md](./SECURITY.md), not a public issu
 
 ```sh
 npm install
+npm run setup:hooks      # one time per clone: pre-push privacy gate (no prepare script)
 npm run build            # tsc -> lib/node, tsdown -> lib/client.js
-npm test                 # 106 unit tests (node --test)
+npm test                 # 119 unit tests (node --test)
 node scripts/stub-e2e.mjs        # full HTTP round-trip against a local stub, no key needed
 MIMO_API_KEY=... node scripts/live-e2e.mjs   # one real request against the MiMo platform
 ```
@@ -132,11 +139,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the version-
 
 ## Pinning to a dsh release
 
-The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. The gate is `engines.dsh`, an npm-style range naming exactly the verified releases (`>=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1`): the installer checks the host version against this range and silently skips the bundle when it does not match. `dsh.compatibility.dshReleases` mirrors the same verified set (`0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, and `0.3.0-rc.1`, each `"compatible"`) as documentation for humans and tooling; the installer does not read it, so it is not a second gate. Unverified releases (for example `0.3.0-alpha.1`, or a future `0.3.0` stable) are deliberately not admitted until they have been checked and added explicitly.
+The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. The gate is `engines.dsh`, an explicit list naming exactly the verified releases (`=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1`): the installer checks the host version against this list and silently skips the bundle when it does not match. It is a list, not a range, on purpose — under includePrerelease semantics a range would silently admit unverified future releases. `dsh.compatibility.dshReleases` mirrors the same verified set (`0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, and `0.3.0-rc.1`, each `"compatible"`) as documentation for humans and tooling; the installer does not read it, so it is not a second gate. Unverified releases (for example `0.3.0-alpha.1`, or a future `0.3.0` stable) are deliberately not admitted until they have been checked and added explicitly.
 
 Two things to watch:
 
-1. All `@deepseek-ai/dsh-*` packages share one release version (`0.2.2-rc.1`), but `@deepseek-ai/cordis` and `@deepseek-ai/schemastery` have their own (`~4.1.0` / `~3.19.0` here). Bumping everything together 404s.
+1. All `@deepseek-ai/dsh-*` packages share one release version (`0.2.2-rc.1`), but `@deepseek-ai/cordis` and `@deepseek-ai/schemastery` have their own (cordis peer `~4.1.0 || ~4.2.0-alpha.1` here, covering the `4.2.0-alpha.*` builds the 0.2.3 alphas ship; schemastery `~3.19.0`). Bumping everything together 404s.
 2. Since `0.2.0`, `dsh-scope` is a peer of `dsh-session` / `dsh-api-remotes` and must be in both `peerDependencies` and `devDependencies`, or `npm install` fails with `ERESOLVE`.
 
 Use the script instead of editing version numbers by hand:

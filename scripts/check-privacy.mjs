@@ -303,6 +303,21 @@ export function scanRepo(root = ROOT) {
   return findings
 }
 
+
+/**
+ * The public handle encoded in a GitHub noreply mailbox, in every form
+ * GitHub has issued: `12345+handle@users.noreply.github.com` (current),
+ * `handle@users.noreply.github.com` (old), and `handle@noreply.github.com`.
+ * `noreply@github.com` itself is GitHub's own web-merge committer and
+ * encodes no handle.
+ * @param email - mailbox to inspect.
+ * @returns the handle, or `undefined` when the mailbox encodes none.
+ */
+export function noreplyHandle(email) {
+  if (/^noreply@github\.com$/i.test(email)) return undefined
+  return email.match(/^(?:\d+\+)?([^@]+)@(?:users\.)?noreply\.github\.com$/i)?.[1]
+}
+
 /**
  * Audit commit identities: every author and committer must use a public
  * handle rather than a personal name + mailbox.
@@ -343,7 +358,7 @@ export function scanIdentities(root = ROOT) {
     }
     // A noreply mailbox encodes the public handle (12345+handle@…); a
     // display name that differs from it publishes a second, real-world name.
-    const handle = email.match(/^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/i)?.[1]
+    const handle = noreplyHandle(email)
     if (handle && name !== handle) {
       findings.push({
         file: '(git history)',
@@ -371,7 +386,7 @@ export function scanIdentities(root = ROOT) {
     const localEmail = execFileSync('git', ['config', 'user.email'], { cwd: root }).toString().trim()
     if (localName !== '' && localEmail !== '') {
       const allowed = emailRule?.allow ? emailRule.allow(localEmail, [localEmail]) : false
-      const handle = localEmail.match(/^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/i)?.[1]
+      const handle = noreplyHandle(localEmail)
       if (!allowed || (handle && localName !== handle)) {
         findings.push({
           file: '(git config)',
@@ -452,12 +467,38 @@ export function scanBlobs(root = ROOT) {
 }
 
 /**
- * Everything `--history` covers: blob contents plus commit identities.
+ * Scan every path that ever existed in history against the filename rules
+ * and the full rule set: a deleted file's *name* is still published by
+ * `git log --name-only`, and a name alone can carry a hostname or a person.
+ * @param root - repository root.
+ * @returns findings.
+ */
+export function scanHistoryFilenames(root = ROOT) {
+  const listing = execFileSync('git', ['rev-list', '--objects', '--all'], {
+    cwd: root,
+    maxBuffer: GIT_BUFFER,
+  }).toString('utf8')
+  const paths = new Set()
+  for (const line of listing.split('\n')) {
+    const space = line.indexOf(' ')
+    if (space !== -1) paths.add(line.slice(space + 1))
+  }
+  const rules = rulesFor(root)
+  const findings = [...scanFilenames([...paths])]
+  for (const path of paths) {
+    findings.push(...scanText(path, `(history filename) ${path}`, rules))
+  }
+  return findings
+}
+
+/**
+ * Everything `--history` covers: blob contents, historical file names,
+ * commit identities and commit messages.
  * @param root - repository root.
  * @returns findings.
  */
 export function scanHistory(root = ROOT) {
-  return [...scanBlobs(root), ...scanIdentities(root), ...scanMessages(root)]
+  return [...scanBlobs(root), ...scanHistoryFilenames(root), ...scanIdentities(root), ...scanMessages(root)]
 }
 
 /** Print findings in a `file:line  rule  message` shape and return the exit code. */

@@ -6,16 +6,22 @@ Thanks for taking the time to improve dsh-mimo-speak. This is a small plugin; th
 
 - **Bugs and feature ideas** — open an issue first if the change is not trivial. It is cheaper to agree on the shape than to redo the patch.
 - **Security problems** — do **not** open a public issue. See [SECURITY.md](./SECURITY.md).
-- **Version scope** — this plugin targets deepseek-harness `>=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1` — exactly the verified releases (see `engines.dsh` in `package.json`; `dsh.compatibility.dshReleases` mirrors the same set). A change that needs a host API outside that range has to wait for a pin bump (see [MAINTAINING.md](./MAINTAINING.md)).
+- **Version scope** — this plugin targets exactly the verified deepseek-harness releases `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4` and `0.3.0-rc.1`, listed explicitly in `engines.dsh` in `package.json` (`dsh.compatibility.dshReleases` mirrors the same set; the installer reads only `engines.dsh`). A change that needs a host API outside that set has to wait for a pin bump (see [MAINTAINING.md](./MAINTAINING.md)).
 
 ## Setup
 
 ```sh
 npm install
+npm run setup:hooks  # one time per clone: enables the .githooks/pre-push privacy gate
 npm run build        # tsc -> lib/node, tsdown -> lib/client.js
 npm test             # unit tests, including the privacy-scanner self-tests
 node scripts/stub-e2e.mjs
 ```
+
+There is deliberately no `prepare` script wiring the hooks up
+automatically: pnpm refuses git dependencies whose `prepare` it may not
+run, which broke `github:` installs (issue #6). Run `setup:hooks`
+yourself after cloning.
 
 A real end-to-end run needs a MiMo key and is not required for a pull request:
 

@@ -170,7 +170,7 @@ export async function synthesizeSpeech(
   if (config.apiKey === '') {
     throw new TtsError('not-configured', 'No MiMo API key is configured; add the credential in the credentials store and reference it in Settings → 语音合成.')
   }
-  const speakable = clampText(toSpeakableText(request.text ?? ''), config.maxChars)
+  const speakable = clampText(toSpeakableText(request.text ?? '', config.maxChars), config.maxChars)
   if (speakable === '') {
     throw new TtsError('bad-request', 'The message carries no speakable text.')
   }
@@ -340,7 +340,7 @@ export async function streamSpeechPcm(
   if (config.voiceSamplePath !== '') {
     throw new TtsError('bad-request', 'Streaming synthesis works with preset voices only; clear the voice-clone sample to enable it.')
   }
-  const speakable = clampText(toSpeakableText(request.text ?? ''), config.maxChars)
+  const speakable = clampText(toSpeakableText(request.text ?? '', config.maxChars), config.maxChars)
   if (speakable === '') {
     throw new TtsError('bad-request', 'The message carries no speakable text.')
   }

@@ -48,3 +48,23 @@ test('clampText keeps short text and cuts long text at a sentence boundary', () 
   // No boundary inside the budget: a hard cut is still a valid prefix.
   assert.equal(clampText('abcdefghijk', 5), 'abcde')
 })
+
+test('toSpeakableText truncates raw input before the regex chain', () => {
+  const flood = '['.repeat(40000)
+  const started = Date.now()
+  const speakable = toSpeakableText(flood)
+  assert.ok(speakable.length <= 20000, `raw ceiling holds, got ${speakable.length}`)
+  assert.ok(Date.now() - started < 1000, 'bracket flood stays fast')
+  // A larger caller budget scales the ceiling instead of truncating speech.
+  const long = '字'.repeat(30000)
+  assert.equal(toSpeakableText(long, 10000).length, 30000)
+  assert.equal(toSpeakableText(long).length, 20000)
+})
+
+test('toSpeakableText keeps ordinary links and drops tag floods', () => {
+  assert.equal(toSpeakableText('见 [文档](https://example.com/a?b=1) 好'), '见 文档 好')
+  const tags = '<a'.repeat(20000)
+  const started = Date.now()
+  toSpeakableText(tags)
+  assert.ok(Date.now() - started < 1000, 'tag flood stays fast')
+})

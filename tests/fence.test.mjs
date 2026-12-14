@@ -122,3 +122,112 @@ test('routes register and fence works on a DSH 0.2.3-shaped host', async () => {
   assert.equal((await callStatus(routes, { host: 'localhost' })).statusCode, 401)
   assert.equal((await callStatus(routes, { host: 'evil.example', 'x-auth': 'ok' })).statusCode, 403)
 })
+
+test('connectionRejection fails closed on malformed admit() results', () => {
+  const malformed = [
+    undefined,
+    null,
+    {},
+    { peer: undefined },
+    { peer: null },
+    { rejection: '401' },
+    { rejection: Number.NaN },
+    { rejection: 200 },
+    { rejection: 99 },
+    { rejection: 600 },
+    { rejection: 401.5 },
+  ]
+  for (const admission of malformed) {
+    assert.equal(
+      connectionRejection({}, { admit: () => admission }, req()),
+      503,
+      `admission ${JSON.stringify(admission)} must refuse`,
+    )
+  }
+  // A refusal wins even when a peer is also present.
+  assert.equal(connectionRejection({}, { admit: () => ({ peer: {}, rejection: 403 }) }, req()), 403)
+})
+
+test('connectionRejection fails closed when the fence throws or lies', () => {
+  assert.equal(connectionRejection({}, { admit: () => { throw new Error('boom') } }, req()), 503)
+  assert.equal(connectionRejection({ requestRejection: () => { throw new Error('boom') } }, undefined, req()), 503)
+  for (const lie of [null, '403', 200, 0, Number.NaN]) {
+    assert.equal(
+      connectionRejection({ requestRejection: () => lie }, undefined, req()),
+      503,
+      `requestRejection returning ${String(lie)} must refuse`,
+    )
+  }
+})
+
+async function callRoute(routes, path, request) {
+  const handler = routes.get(path)
+  assert.ok(handler, `${path} route registered`)
+  const res = {
+    statusCode: 200,
+    body: undefined,
+    headersSent: false,
+    writableEnded: false,
+    destroyed: false,
+    setHeader() {},
+    end(body) { this.body = body; this.writableEnded = true },
+    writeHead(status) { this.statusCode = status; this.headersSent = true },
+    write() {},
+    once() {},
+    off() {},
+  }
+  handler(request, res)
+  await sleep(50)
+  return res
+}
+
+const jsonBody = (text) => ({
+  [Symbol.asyncIterator]: async function* () { yield Buffer.from(text) },
+})
+
+async function host022() {
+  const ctx = new Context()
+  const routes = new Map()
+  class Connection022 extends Service {
+    constructor(c) { super(c, 'connection') }
+    requestRejection() { return undefined }
+  }
+  ctx.plugin({ apply(c) { c.provide('webServer', mockWebServer(routes)); new Connection022(c) } })
+  ctx.plugin({ apply(c) { apply(c, Config({})) } })
+  await sleep(100)
+  return routes
+}
+
+test('POST routes refuse non-JSON content types with 415', async () => {
+  const routes = await host022()
+  const base = { method: 'POST', url: '/api/mimo-speak/synthesize', socket: { destroyed: false } }
+  const noType = await callRoute(routes, '/api/mimo-speak/synthesize', {
+    ...base, headers: { host: 'localhost' }, ...jsonBody('{}'),
+  })
+  assert.equal(noType.statusCode, 415)
+  const formType = await callRoute(routes, '/api/mimo-speak/synthesize', {
+    ...base, headers: { host: 'localhost', 'content-type': 'text/plain' }, ...jsonBody('{}'),
+  })
+  assert.equal(formType.statusCode, 415)
+  // A JSON content type (parameters included) passes the gate and reaches
+  // body validation instead.
+  const json = await callRoute(routes, '/api/mimo-speak/synthesize', {
+    ...base, headers: { host: 'localhost', 'content-type': 'application/json; charset=utf-8' }, ...jsonBody('{}'),
+  })
+  assert.equal(json.statusCode, 400)
+})
+
+test('a handler failure ends the response with 500 instead of rejecting', async () => {
+  const routes = await host022()
+  // A request that is not an async iterable makes the body reader throw;
+  // the guarded wrapper must answer 500 rather than leak the rejection
+  // into the host process.
+  const res = await callRoute(routes, '/api/mimo-speak/synthesize', {
+    method: 'POST',
+    url: '/api/mimo-speak/synthesize',
+    headers: { host: 'localhost', 'content-type': 'application/json' },
+    socket: { destroyed: false },
+  })
+  assert.equal(res.statusCode, 500)
+  assert.equal(res.writableEnded, true)
+})

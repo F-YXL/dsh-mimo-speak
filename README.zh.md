@@ -4,7 +4,7 @@
 
 把助手回复「读出来」的 DSH 插件：**「插件」页与「设置」页里的配置卡片** + **每条已定稿助手回复动作行里的音量按钮** + **带可拖动进度条的内联播放器**。语音由小米 MiMo TTS（`mimo-v2.5-tts`）合成，API Key 只存在于宿主侧，浏览器只发送文本、收到 WAV。
 
-面向 **deepseek-harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 与 `0.3.0-rc.1`**（`engines.dsh: ">=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1"`）。
+面向 **deepseek-harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 与 `0.3.0-rc.1`**（`engines.dsh` 逐个显式列明已验证版本）。
 
 ## 功能
 
@@ -43,7 +43,7 @@ Web 端改用 `web` profile（`dsh plugin --profile web add dsh-mimo-speak`）�
 **钉住某个版本：**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.6
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.7
 ```
 
 **从 GitHub 安装（开发 / 预发布）：**
@@ -52,9 +52,11 @@ dsh plugin --profile desktop add dsh-mimo-speak@0.1.6
 dsh plugin --profile desktop add github:F-YXL/dsh-mimo-speak
 ```
 
+0.1.7 起本包不带 `prepare`/install 脚本，git 安装同样无需 pnpm 构建授权（`allowBuilds`）。旧版本（≤0.1.6）从 git 安装会被 pnpm 以 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED` 拒绝；改从 npm 安装，或在 profile 的 `pnpm-workspace.yaml` 里授权（`allowBuilds: { dsh-mimo-speak: true }`）。
+
 > 从 `github:`、git tag、本地路径或 tarball 安装会以该 spec 记录，并且在 DSH 内**不可更新** —— 永远不会出现「可更新」提醒。要更新就移除后重装（`mimo-speak` 命名空间下的设置会保留）。想要自动更新提醒，请用上面的 npm 安装。
 
-仓库公开后，它也会出现在应用内的「插件市场 / Discover」里（仓库带了 `dsh-plugin` topic，市场会自动收录）。
+它也会出现在应用内的「插件市场 / Discover」里（仓库带了 `dsh-plugin` topic，市场会自动收录）。
 
 安装后，打开「插件 → dsh-mimo-speak」（或「设置 → MiMo 朗读」），粘贴 MiMo API Key 并点「试听」，应能听到示例音。此后每条已定稿回复下会出现音量按钮。
 
@@ -63,12 +65,12 @@ dsh plugin --profile desktop add github:F-YXL/dsh-mimo-speak
 - **npm 安装**：DSH「插件」页把该 bundle 标记为可更新。刷新后显示「可更新」，详情页一键升级到新版本。
 - **git / 路径 / tarball 安装**：设计上无应用内提醒。重新添加同一 spec 即更新；或切到 npm 通道一次，此后即有提醒。
 
-不想把密钥写进配置文件时，在 profile 的 `cordis.patch.yml` 里覆写该行：
+密钥本身不要写进配置文件：在插件卡片里粘贴后会存入宿主凭据库，引用名由 `apiKeyEnv` 指定（默认 `MIMO_API_KEY`）。若你存的是别的引用名，在 profile 的 `cordis.patch.yml` 里覆写该行，值填引用名、不是密钥本身：
 
 ```yaml
 - id: mimo-speak
   config:
-    apiKey: !!js process.env.MIMO_API_KEY
+    apiKeyEnv: MIMO_API_KEY
 ```
 
 ## 从源码或 tarball 构建
@@ -78,7 +80,7 @@ dsh plugin --profile desktop add github:F-YXL/dsh-mimo-speak
 ```sh
 git clone https://github.com/F-YXL/dsh-mimo-speak.git
 cd dsh-mimo-speak
-dsh plugin --profile <profile> add ./dsh-mimo-speak
+dsh plugin --profile <profile> add .
 dsh --profile <profile> --dump-config | grep mimo-speak   # 应看到 "# == dsh-mimo-speak" 层
 ```
 
@@ -110,7 +112,7 @@ dsh-mimo-speak/
 │   ├── wav.ts  normalize.ts# PCM→WAV 封装；Markdown→可朗读文本
 │   ├── settings.ts         # 两侧共享：命名空间/路由/默认值/线格式类型
 │   └── client/             # 浏览器半侧：三个 slot 席位、播放器、配置卡片
-├── tests/                  # 96 项单测（node --test）
+├── tests/                  # 119 项单测（node --test）
 └── scripts/
     ├── stub-e2e.mjs        # 本地桩服务端到端（无需真实密钥）
     ├── live-e2e.mjs        # 真实 MiMo API 端到端（需 MIMO_API_KEY）
@@ -121,7 +123,7 @@ dsh-mimo-speak/
 
 ```sh
 npm install
-npm test                          # 96 项单测
+npm test                          # 119 项单测
 npm run build                     # tsc + tsdown → lib/
 node scripts/stub-e2e.mjs         # 真实 HTTP 桩端到端（96,044 字节 WAV）
 npm run check:privacy             # 隐私扫描，必须 0 命中
@@ -131,7 +133,7 @@ npm run check:privacy             # 隐私扫描，必须 0 命中
 
 **分发不会按宿主版本自动下载对应适配版本。** 本插件打包时把 `@deepseek-ai/dsh-*` 依赖锁死在某一个 release（当前 0.2.2-rc.1），别人拉到的就是同一份 `package.json`。真正的版本闸门只有一处：
 
-- `engines.dsh`：npm 风格的范围闸门，精确写明已验证的版本集合（当前 `>=0.2.2-rc.1 <0.3.0-alpha.1 || =0.3.0-rc.1`）。安装器只读这个字段，宿主版本不在范围内时静默跳过本插件。
+- `engines.dsh`：逐个显式列明已验证版本的闸门（当前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1`）。安装器只读这个字段，宿主版本不在名单内时静默跳过本插件。写成显式名单而非范围是有意的——在 includePrerelease 语义下，范围会静默放行未来未验证的版本。
 - `dsh.compatibility.dshReleases`：官方字段，镜像同一份已验证名单，供人阅读与工具参考；安装器并不读它，不是第二道闸门。未验证的版本（如 `0.3.0-alpha.1`、未来的 `0.3.0` 正式版）在核查并显式加入前不会被放行。
 
 运行时实际用的 `@deepseek-ai/dsh-*` 实例由**宿主 dsh 自带**，插件代码只是复用宿主环境里的版本。想让旧版 dsh 也能用，得单独发一份 pin 回旧版本的包（`scripts/pin-dsh-version.mjs` 一键生成），即「多版本并行发布」。

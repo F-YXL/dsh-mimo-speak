@@ -9,12 +9,13 @@
 #
 # To keep the API key out of this file entirely, paste it into the plugin's
 # card on the Plugins page (stored via `credentials/set` under the reference
-# below). To resolve it from the environment in your own override layer
-# instead, override the reference's value there:
+# below). If you stored it under a different reference name, override
+# `apiKeyEnv` with that name in your own layer (the value is the
+# reference name, not the key):
 #
 #   - id: mimo-speak
 #     config:
-#       apiKey: !!js process.env.MIMO_API_KEY
+#       apiKeyEnv: MIMO_API_KEY
 - insert:
     - id: mimo-speak
       name: 'dsh-mimo-speak'
