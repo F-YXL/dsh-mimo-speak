@@ -1,14 +1,34 @@
 # dsh-mimo-speak
 
-English | [中文](README.zh.md)
+English · [简体中文](README.zh.md) · [繁體中文](README.zh-TW.md)
 
+[![npm version](https://img.shields.io/npm/v/dsh-mimo-speak.svg)](https://www.npmjs.com/package/dsh-mimo-speak)
 [![CI](https://github.com/F-YXL/dsh-mimo-speak/actions/workflows/ci.yml/badge.svg)](https://github.com/F-YXL/dsh-mimo-speak/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D22.19-339933)](https://nodejs.org)
+[![All Contributors](https://img.shields.io/github/all-contributors/F-YXL/dsh-mimo-speak?color=ee8449&style=flat-square)](#acknowledgements)
 
 Reads assistant replies out loud in [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness), using Xiaomi MiMo TTS.
 
 It adds a speaker button to every finalized reply and a settings card on the Plugins page and in Settings. Click the button and the reply plays through an inline player. The MiMo API key never leaves the host: the browser sends text, the host sends back WAV.
+
+## Features
+
+The settings card holds the API key (write-only, stored in the host credential store), endpoint, model, one of nine preset voices or a voice-clone sample, default style, character budget and timeout. Audition speaks a sample using the card's current, unsaved edits. The same settings appear both on the Plugins-page card and in DSH's Settings panel; each keeps its own draft and saves through the same host credential store.
+
+Each finalized reply gets a speaker button. Before reading, the plugin strips code blocks, URLs and formatting marks, then plays what is left. The progress bar is off by default; turn it on for a draggable, keyboard-seekable track (←/→, Home/End). Stop means stop: in-flight requests are aborted, queued audio is dropped, and `Esc` does the same.
+
+Read scopes: `brief` (the conversation model summarizes the reply into a sentence or two first), `text` (prose only), `smart` (prose plus short code), `all`.
+
+There is also an agent tool, `mimo-tts-say`. It synthesizes speech into `<session workspace>/tts/speech-<timestamp>-<random>.wav` and returns the path. It writes a file; sending it as a voice message is up to the chat channel.
+
+If MiMo fails and the `edge-tts` CLI is installed, the plugin can retry with a Microsoft Edge neural voice.
+
+## Requirements
+
+- DeepSeek Harness `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, or `0.3.0-rc.1` (the package lists each verified release explicitly in `engines.dsh`)
+- Node.js `>= 22.19`
+- A MiMo API key from https://api.xiaomimimo.com, needed at runtime only
 
 ## Install
 
@@ -49,24 +69,6 @@ After installing, open Plugins → dsh-mimo-speak (or Settings → MiMo read-alo
 
 - **npm install**: DSH's Plugins page marks the bundle updatable. Refresh shows **Update available** and the bundle page offers the new version in one click.
 - **git/path/tarball install**: no in-app prompt by design. Re-add the same spec to update, or switch to the npm channel once to get prompts from then on.
-
-## What it does
-
-The settings card holds the API key (write-only, stored in the host credential store), endpoint, model, one of nine preset voices or a voice-clone sample, default style, character budget and timeout. Audition speaks a sample using the card's current, unsaved edits. The same settings appear both on the Plugins-page card and in DSH's Settings panel; each keeps its own draft and saves through the same host credential store.
-
-Each finalized reply gets a speaker button. Before reading, the plugin strips code blocks, URLs and formatting marks, then plays what is left. The progress bar is off by default; turn it on for a draggable, keyboard-seekable track (←/→, Home/End). Stop means stop: in-flight requests are aborted, queued audio is dropped, and `Esc` does the same.
-
-Read scopes: `brief` (the conversation model summarizes the reply into a sentence or two first), `text` (prose only), `smart` (prose plus short code), `all`.
-
-There is also an agent tool, `mimo-tts-say`. It synthesizes speech into `<session workspace>/tts/speech-<timestamp>-<random>.wav` and returns the path. It writes a file; sending it as a voice message is up to the chat channel.
-
-If MiMo fails and the `edge-tts` CLI is installed, the plugin can retry with a Microsoft Edge neural voice.
-
-## Requirements
-
-- DeepSeek Harness `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, or `0.3.0-rc.1` (the package lists each verified release explicitly in `engines.dsh`)
-- Node.js `>= 22.19`
-- A MiMo API key from https://api.xiaomimimo.com, needed at runtime only
 
 ## Install from source or tarball
 
@@ -197,6 +199,21 @@ The response carries base64 audio in `choices[0].message.audio.data` — either 
 - Desktop (Electron) goes through the IPC fetch bridge; the route paths are unchanged.
 - Voice **input** is the official `@deepseek-ai/dsh-experimental-voice-input-bundle`, not this plugin. This one stops speaking as soon as the microphone opens, so the two do not feed back into each other.
 
+## Contributing
+
+Bug reports, feature ideas and pull requests are welcome. Please read
+[CONTRIBUTING.md](./CONTRIBUTING.md) first — in particular the rules on
+reproducing bugs with a test, keeping `src/` and the committed `lib/` in
+sync, and running the privacy scan. Security problems go through
+[SECURITY.md](./SECURITY.md), not a public issue. Everyone taking part is
+expected to follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+## Changelog
+
+Release history lives in [CHANGELOG.md](./CHANGELOG.md) and on the
+[GitHub Releases](https://github.com/F-YXL/dsh-mimo-speak/releases) page.
+The npm package is the channel DSH's in-app update check watches.
+
 ## Acknowledgements
 
 Thanks to [@strange2000](https://github.com/strange2000) for two exceptionally detailed bug reports: pinpointing the removed connection-fence API in DSH 0.2.3 ([#5](https://github.com/F-YXL/dsh-mimo-speak/issues/5), fixed in 0.1.4) and the shipped `prepare` script that broke pnpm ≥10 git-protocol installs ([#6](https://github.com/F-YXL/dsh-mimo-speak/issues/6), fixed in 0.1.7). Reports of this quality make the plugin better for everyone.
@@ -207,8 +224,8 @@ Thanks to [@strange2000](https://github.com/strange2000) for two exceptionally d
 <table>
   <tbody>
     <tr>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/F-YXL"><img src="https://avatars.githubusercontent.com/u/170423531?v=4?s=100" width="100px;" alt="F-YXL"/><br /><sub><b>F-YXL</b></sub></a><br /><a href="https://github.com/F-YXL/dsh-mimo-speak/commits?author=F-YXL" title="Code">💻</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://github.com/strange2000"><img src="https://avatars.githubusercontent.com/u/70112127?v=4?s=100" width="100px;" alt="strange2000"/><br /><sub><b>strange2000</b></sub></a><br /><a href="https://github.com/F-YXL/dsh-mimo-speak/issues?q=author%3Astrange2000" title="Bug reports">🐛</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/F-YXL"><img src="https://wsrv.nl/?url=github.com/F-YXL.png&w=200&h=200&fit=cover&mask=circle&size=100" width="100px" height="100px" alt="F-YXL"/><br /><sub><b>F-YXL</b></sub></a><br /><a href="https://github.com/F-YXL/dsh-mimo-speak/commits?author=F-YXL" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/strange2000"><img src="https://wsrv.nl/?url=github.com/strange2000.png&w=200&h=200&fit=cover&mask=circle&size=100" width="100px" height="100px" alt="strange2000"/><br /><sub><b>strange2000</b></sub></a><br /><a href="https://github.com/F-YXL/dsh-mimo-speak/issues?q=author%3Astrange2000" title="Bug reports">🐛</a></td>
     </tr>
   </tbody>
 </table>
@@ -220,4 +237,4 @@ This project follows the [all-contributors](https://github.com/all-contributors/
 
 ## License
 
-[MIT](./LICENSE) © F-YXL. Commercial use is permitted — that is what MIT means.
+[MIT](./LICENSE) © F-YXL.

@@ -30,6 +30,17 @@ npm run check:privacy          # tracked files
 npm run check:privacy:history  # + every historical blob, commit message and identity
 ```
 
+## Documentation languages
+
+The README ships in three languages: `README.md` (English), `README.zh.md`
+(简体中文) and `README.zh-TW.md` (繁體中文). Any user-visible README change
+must land in all three in the same pull request — features, install and
+configure instructions, pinned versions, test counts, badges and the
+contributors table included. The Traditional Chinese edition follows Taiwan
+usage (檔案 / 設定 / 預設), not a mechanical character conversion. The
+packaging test only checks the English and Simplified pins, so check the
+Traditional Chinese pin by eye when bumping.
+
 ## Commit conventions
 
 - [Conventional Commits](https://www.conventionalcommits.org/), scoped to the plugin: `feat(mimo-speak): ...`, `fix(mimo-speak): ...`, `chore(mimo-speak): ...`.
@@ -57,12 +68,12 @@ finding, with a dirty worktree, or when a fresh build drifts from the
 committed `lib/` — so a publish that starts is a publish that was clean.
 
 1. When the host release moves: either move the whole pin (`node scripts/pin-dsh-version.mjs <release> --self`) or, to keep older releases supported, follow the multi-version procedure under Hard constraints. Otherwise skip.
-2. Bump `version` in `package.json` and sync every place that repeats it: the pinned-install commands and tarball name in `README.md` / `README.zh.md`, and the test counts in both READMEs and this file. The packaging test fails when the README pins drift from `package.json`.
+2. Bump `version` in `package.json` and sync every place that repeats it: the pinned-install commands and tarball name in all three READMEs (`README.md`, `README.zh.md`, `README.zh-TW.md`), and the test counts in the READMEs and this file. The packaging test fails when the README pins drift from `package.json`. Move the `CHANGELOG.md` Unreleased notes under the new version heading with the release date, and update its compare links.
 3. `npm run build && npm test && node scripts/stub-e2e.mjs && npm run check:privacy:history`, then `npm pack --dry-run` and eyeball the file list and manifest: no `prepare`/`prepack`/install scripts, only the `files` whitelist.
 4. Commit, push, open a PR, wait for CI green, merge to `main`, then tag the merge: `git tag v0.1.2 && git push --follow-tags`.
 5. `npm publish` — the package is public (`publishConfig.access: "public"`), prebuilt `lib/` is committed, and no install/build script runs on the user's machine (the `prepare` hook wiring was removed in 0.1.7; contributors opt in via `npm run setup:hooks`), so installing needs no build permission and no pnpm `allowBuilds` entry — from npm, `github:`, or a path alike.
 6. Verify the publish landed: `npm view dsh-mimo-speak version` shows the new version as `latest`, and `npm view dsh-mimo-speak maintainers` shows only the dedicated alias mailbox.
-7. Create the matching GitHub Release so the repo's Releases page and watchers see it: `gh release create v0.1.2 --title v0.1.2 --notes "<what changed>"` (or the web UI). This is for people browsing; it does not drive the in-app update check.
+7. Create the matching GitHub Release so the repo's Releases page and watchers see it: `gh release create v0.1.7 --title v0.1.7 --notes "<what changed>"` (or the web UI), reusing the `CHANGELOG.md` entry for that version as the notes. This is for people browsing; it does not drive the in-app update check.
 8. Reply to and close any issue the release fixes, naming the fixed version.
 9. Install it clean by name and click through the card once: `dsh plugin --profile <profile> add dsh-mimo-speak`.
 
