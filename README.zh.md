@@ -2,6 +2,12 @@
 
 [English](README.md) | 中文
 
+[![npm version](https://img.shields.io/npm/v/dsh-mimo-speak.svg)](https://www.npmjs.com/package/dsh-mimo-speak)
+[![CI](https://github.com/F-YXL/dsh-mimo-speak/actions/workflows/ci.yml/badge.svg)](https://github.com/F-YXL/dsh-mimo-speak/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![node](https://img.shields.io/badge/node-%3E%3D22.19-339933)](https://nodejs.org)
+[![All Contributors](https://img.shields.io/github/all-contributors/F-YXL/dsh-mimo-speak?color=ee8449&style=flat-square)](#鸣谢)
+
 把助手回复「读出来」的 DSH 插件：**「插件」页与「设置」页里的配置卡片** + **每条已定稿助手回复动作行里的音量按钮** + **带可拖动进度条的内联播放器**。语音由小米 MiMo TTS（`mimo-v2.5-tts`）合成，API Key 只存在于宿主侧，浏览器只发送文本、收到 WAV。
 
 面向 **deepseek-harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 与 `0.3.0-rc.1`**（`engines.dsh` 逐个显式列明已验证版本）。
@@ -29,6 +35,12 @@
    - **只产出文件，不发消息**：要真的发出去，把返回的 path 交给当前聊天渠道自己的发语音工具
    - 为什么写进工作区：渠道侧的发送工具通常只接受工作区内的路径
 5. **安全边界**：密钥只在宿主；`/api/mimo-speak/*` 路由先过 Connection 信任栅栏；请求体 1 MiB 上限；文本超预算在句末截断朗读开头。工具和网页朗读共用同一套 settings/凭据，不额外存密钥。
+
+## 要求
+
+- DeepSeek Harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 或 `0.3.0-rc.1`（`engines.dsh` 逐个显式列明已验证版本）
+- Node.js `>= 22.19`
+- 一个 MiMo API Key（https://api.xiaomimimo.com），仅运行时需要
 
 ## 安装
 
@@ -65,14 +77,6 @@ dsh plugin --profile desktop add github:F-YXL/dsh-mimo-speak
 - **npm 安装**：DSH「插件」页把该 bundle 标记为可更新。刷新后显示「可更新」，详情页一键升级到新版本。
 - **git / 路径 / tarball 安装**：设计上无应用内提醒。重新添加同一 spec 即更新；或切到 npm 通道一次，此后即有提醒。
 
-密钥本身不要写进配置文件：在插件卡片里粘贴后会存入宿主凭据库，引用名由 `apiKeyEnv` 指定（默认 `MIMO_API_KEY`）。若你存的是别的引用名，在 profile 的 `cordis.patch.yml` 里覆写该行，值填引用名、不是密钥本身：
-
-```yaml
-- id: mimo-speak
-  config:
-    apiKeyEnv: MIMO_API_KEY
-```
-
 ## 从源码或 tarball 构建
 
 从源码构建请见英文「Install from source or tarball」一节；本包自带预构建的 `lib/` 且没有 install 脚本，无需 pnpm 构建授权。
@@ -86,18 +90,56 @@ dsh --profile <profile> --dump-config | grep mimo-speak   # 应看到 "# == dsh-
 
 源码与 tarball 安装在 DSH 内同样是 `updatable: false`（无更新提醒）。要更新提醒请用 npm 安装。
 
-## 与官方语音输入插件配合
+## 配置
 
-语音指令的识别交给官方组合包，本插件只负责播报，两者互补：
+| 字段 | 默认值 | 说明 |
+|---|---|---|
+| `apiKeyEnv` | `MIMO_API_KEY` | 凭据**引用名**，不是密钥本身 |
+| `baseUrl` | `https://api.xiaomimimo.com/v1` | 会自动追加 `/chat/completions` |
+| `model` | `mimo-v2.5-tts` | 设置音色克隆样本后自动切到 `mimo-v2.5-tts-voiceclone` |
+| `voice` | `mimo_default` | 预置：`mimo_default`、冰糖、茉莉、苏打、白桦、Mia、Chloe、Milo、Dean |
+| `voiceSamplePath` | — | 宿主本地 WAV，24 kHz / 16 bit / 单声道，5–15 s |
+| `style` | — | 如「开心」「语速慢」「东北话」；留空由模型判断 |
+| `maxChars` | `2000` | 超长文本在句末截断 |
+| `chunkChars` | `120` | 单次播放分块大小 |
+| `timeoutMs` | `60000` | 请求超时 |
+| `autoRead` | `false` | 自动朗读每条新定稿回复 |
+| `readScope` | `smart` | `brief` / `text` / `smart` / `all` |
+| `fallbackEngine` | `none` | `none` 或 `edge` |
+| `edgeVoice` | `zh-CN-XiaoxiaoNeural`（晓晓） | 任意 `edge-tts` 音色 id |
 
-```bash
-# 版本要与宿主对齐：DSH 0.2.2-rc.1 → 钉到同版本
-dsh plugin --profile <profile> add @deepseek-ai/dsh-experimental-voice-input-bundle@0.2.2-rc.1
+密钥本身不要写进配置文件：在插件卡片里粘贴后会存入宿主凭据库，引用名由 `apiKeyEnv` 指定（默认 `MIMO_API_KEY`）。若你存的是别的引用名，在 profile 的 `cordis.patch.yml` 里覆写该行，值填引用名、不是密钥本身：
+
+```yaml
+- id: mimo-speak
+  config:
+    apiKeyEnv: MIMO_API_KEY
 ```
 
-它是本地 SenseVoice 转写（首次使用下载运行时），识别结果插入输入框草稿，不会自动发送。本插件检测到麦克风被打开时会立即停止朗读，所以「说完 → 发送 → 自动朗读回复」这条链路不会把播报录进去。
+## 安全
 
-## 目录
+API Key 经宿主凭据库（`credentials/set`）写入，不会进入仓库文件、日志或浏览器。每条 `/api/mimo-speak/*` 路由先过宿主 Connection 信任栅栏（DSH 0.2.3 与 0.3.0-rc.1 用 `connection.admit`，0.2.2 用 `connection.requestRejection`），来自应用可信来源之外的请求在动用密钥前就被拒绝；栅栏对畸形准入 fail-closed，POST 路由拒绝非 JSON 内容类型（`415`）。请求体上限 1 MiB，超长文本在句末截断。
+
+`npm run check:privacy` 扫描全部已跟踪文件中的凭据、主目录路径与邮箱，以及 git-ignored 的 `.privacy-markers` 里列出的名字/主机名；`npm run check:privacy:history` 还会走遍历史中的每个 blob 与提交身份。CI 每次推送都跑全历史扫描，`npm publish` 在两道扫描都通过前拒绝执行（`prepublishOnly`）。
+
+发现漏洞请走 [SECURITY.md](./SECURITY.md)，不要开公开 issue。
+
+## 开发
+
+```sh
+npm install
+npm run setup:hooks             # 每个克隆一次：pre-push 隐私门禁（无 prepare 脚本）
+npm test                          # 119 项单测
+npm run build                     # tsc + tsdown → lib/
+node scripts/stub-e2e.mjs         # 真实 HTTP 桩端到端（96,044 字节 WAV）
+npm run check:privacy             # 隐私扫描，必须 0 命中
+```
+
+`lib/` 是有意提交进仓库的，所以 `dsh plugin add` 无需构建步骤。改了 `src/` 后运行 `npm run build` 并把 `lib/` 放进同一次提交；CI 会在已提交构建产物过期时失败。
+
+提交规范与版本钉定流程见 [CONTRIBUTING.md](./CONTRIBUTING.md)，发版步骤（npm 发布 + GitHub Release）见 [MAINTAINING.md](./MAINTAINING.md)。
+
+### 目录
 
 ```
 dsh-mimo-speak/
@@ -117,16 +159,6 @@ dsh-mimo-speak/
     ├── stub-e2e.mjs        # 本地桩服务端到端（无需真实密钥）
     ├── live-e2e.mjs        # 真实 MiMo API 端到端（需 MIMO_API_KEY）
     └── check-privacy.mjs   # 推送前的隐私扫描
-```
-
-## 构建与测试
-
-```sh
-npm install
-npm test                          # 119 项单测
-npm run build                     # tsc + tsdown → lib/
-node scripts/stub-e2e.mjs         # 真实 HTTP 桩端到端（96,044 字节 WAV）
-npm run check:privacy             # 隐私扫描，必须 0 命中
 ```
 
 ## 适配版本与「按版本选适配」
@@ -156,12 +188,31 @@ POST {baseUrl}/chat/completions
 
 音色克隆时切到 `mimo-v2.5-tts-voiceclone` 模型，参考音频以 Data URI 放进 `audio.voice`。响应 `choices[0].message.audio.data` 为 base64 音频（RIFF 或裸 PCM，裸 PCM 由插件包成 24 kHz / 16 bit / mono WAV）。
 
+## 与官方语音输入插件配合
+
+语音指令的识别交给官方组合包，本插件只负责播报，两者互补：
+
+```bash
+# 版本要与宿主对齐：DSH 0.2.2-rc.1 → 钉到同版本
+dsh plugin --profile <profile> add @deepseek-ai/dsh-experimental-voice-input-bundle@0.2.2-rc.1
+```
+
+它是本地 SenseVoice 转写（首次使用下载运行时），识别结果插入输入框草稿，不会自动发送。本插件检测到麦克风被打开时会立即停止朗读，所以「说完 → 发送 → 自动朗读回复」这条链路不会把播报录进去。
+
 ## 已知边界
 
 - 按**消息**朗读：动作行属于该条已定稿回复，朗读其正文（不读思考块与工具调用）；代码块以「代码略」代替。
 - 文本超过「单次最大字符数」时朗读开头并在句末截断。
 - Desktop（Electron）走 IPC 桥接 fetch，路由路径不变。
 - 语音输入（麦克风）是官方 `@deepseek-ai/dsh-experimental-voice-input-bundle` 的职责，本插件不重复实现。
+
+## 贡献
+
+欢迎 bug 报告、功能想法与 pull request。请先读 [CONTRIBUTING.md](./CONTRIBUTING.md) —— 尤其是用测试复现 bug、保持 `src/` 与已提交的 `lib/` 同步、运行隐私扫描这几条。安全问题走 [SECURITY.md](./SECURITY.md)，不要开公开 issue。参与者需遵守[行为准则](./CODE_OF_CONDUCT.md)。
+
+## 更新日志
+
+版本历史见 [CHANGELOG.md](./CHANGELOG.md) 与 [GitHub Releases](https://github.com/F-YXL/dsh-mimo-speak/releases)。npm 包是 DSH 应用内更新检查所看的渠道。
 
 ## 鸣谢
 
@@ -186,4 +237,4 @@ POST {baseUrl}/chat/completions
 
 ## 许可证
 
-[MIT](./LICENSE) © F-YXL。**MIT 允许商用**——这是它和「禁止商用」许可证的关键区别；如果你需要禁止商用，请自行更换为 PolyForm Noncommercial 等非开源许可证。
+[MIT](./LICENSE) © F-YXL。

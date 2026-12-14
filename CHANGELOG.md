@@ -1,0 +1,98 @@
+# Changelog
+
+All notable changes to dsh-mimo-speak are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html) as far as a
+pre-1.0 plugin can. The npm package is the release channel DSH's in-app
+update check watches; GitHub Releases mirror the same notes.
+
+## [Unreleased]
+
+## [0.1.7] - 2026-12-14
+
+### Fixed
+
+- Removed the shipped `prepare` lifecycle script that made pnpm ≥10
+  git-protocol installs fail with `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`
+  ([#6](https://github.com/F-YXL/dsh-mimo-speak/issues/6)). Git hooks are
+  now opt-in via `npm run setup:hooks`.
+- Corrected the `apiKeyEnv` configuration example in both READMEs.
+
+### Changed
+
+- `engines.dsh` is now an explicit list of the 10 verified DSH releases;
+  unverified releases are not silently admitted.
+- Hardened the connection fence (fails closed on malformed admissions),
+  guarded the routes against async errors, required JSON POST bodies, and
+  bounded text normalization.
+- Packaging and privacy gates are asserted in tests and `prepublishOnly`.
+
+## [0.1.6] - 2026-12-13
+
+### Added
+
+- Support for DSH `0.3.0-rc.1` while keeping 0.2.2/0.2.3 support. Zero code
+  changes — the connection-fence interface is identical on `0.3.0-rc.1`.
+  Verified on an isolated DSH `0.3.0-rc.1` profile (fence 401/403/200).
+
+## [0.1.5] - 2026-12-13
+
+### Fixed
+
+- Completed the DSH compatibility list for every release in
+  `>=0.2.2-rc.1 <0.3.0`, following the 0.1.4 fence fix.
+
+### Changed
+
+- Privacy gate wired into CI and `prepublishOnly`.
+
+## [0.1.4] - 2026-12-13
+
+### Fixed
+
+- Support the DSH 0.2.3 connection fence: `connection.admit()` with an
+  authentication-scoped context, `connection.requestRejection()` fallback
+  on 0.2.2, fail-closed 503 when neither contract is usable
+  ([#5](https://github.com/F-YXL/dsh-mimo-speak/issues/5)).
+
+## [0.1.3] - 2026-12-07
+
+### Fixed
+
+- Settings form no longer opens a horizontal scrollbar in the options
+  column; custom select rows share the field rhythm and are full-width.
+- The user-agent sent to MiMo now derives from `package.json` instead of a
+  hardcoded version.
+
+## [0.1.2] - 2026-12-06
+
+### Added
+
+- Published to npm as `dsh-mimo-speak` — the channel DSH's in-app update
+  check watches.
+- README split into English (`README.md`) and 中文 (`README.zh.md`) with a
+  language switcher.
+- `MAINTAINING.md` documents the npm release flow; CI runs
+  `npm pack --dry-run` before release.
+
+## [0.1.1] - 2026-11-12
+
+- Release 0.1.1. No separate release notes were published for this version.
+
+## [0.1.0] - 2026-11-08
+
+### Added
+
+- First release: settings card, speaker button on each finalized reply,
+  inline player with progress bar, four read scopes, voice cloning, the
+  `mimo-tts-say` agent tool, and an optional Edge TTS fallback.
+
+[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.6...v0.1.7
+[0.1.6]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.5...v0.1.6
+[0.1.5]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/F-YXL/dsh-mimo-speak/releases/tag/v0.1.0

@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest an improvement — a voice, a read scope, a playback behaviour.
+title: '[feature] '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. Please **do not paste your API key** or any log line containing it.
+        Bugs belong in the bug report form; security problems go to
+        [SECURITY.md](https://github.com/F-YXL/dsh-mimo-speak/blob/main/SECURITY.md), not here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: The situation you are in today, and what is awkward or impossible.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Workarounds you use today, or other shapes this could take.
+    validations:
+      required: false
+  - type: input
+    id: versions
+    attributes:
+      label: dsh-mimo-speak and DeepSeek Harness versions
+      placeholder: dsh-mimo-speak 0.1.7 / DSH 0.3.0-rc.1
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched the existing issues first.
+          required: true
