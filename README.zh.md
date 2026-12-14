@@ -167,6 +167,23 @@ POST {baseUrl}/chat/completions
 
 感谢 [@strange2000](https://github.com/strange2000) 两次非常详细的 bug 报告：定位 DSH 0.2.3 移除了连接围栏接口（[#5](https://github.com/F-YXL/dsh-mimo-speak/issues/5)，0.1.4 修复），以及指出随包发布的 `prepare` 脚本会堵死 pnpm ≥10 的 git 协议安装（[#6](https://github.com/F-YXL/dsh-mimo-speak/issues/6)，0.1.7 修复）。这样高质量的报告让插件对所有用户都更好。
 
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/F-YXL"><img src="https://avatars.githubusercontent.com/u/170423531?v=4?s=100" width="100px;" alt="F-YXL"/><br /><sub><b>F-YXL</b></sub></a><br /><a href="https://github.com/F-YXL/dsh-mimo-speak/commits?author=F-YXL" title="代码">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/strange2000"><img src="https://avatars.githubusercontent.com/u/70112127?v=4?s=100" width="100px;" alt="strange2000"/><br /><sub><b>strange2000</b></sub></a><br /><a href="https://github.com/F-YXL/dsh-mimo-speak/issues?q=author%3Astrange2000" title="Bug 报告">🐛</a></td>
+    </tr>
+  </tbody>
+</table>
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
+本项目遵循 [all-contributors](https://github.com/all-contributors/all-contributors) 规范，欢迎任何形式的贡献。
+
 ## 许可证
 
 [MIT](./LICENSE) © F-YXL。**MIT 允许商用**——这是它和「禁止商用」许可证的关键区别；如果你需要禁止商用，请自行更换为 PolyForm Noncommercial 等非开源许可证。

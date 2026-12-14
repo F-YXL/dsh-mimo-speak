@@ -201,6 +201,23 @@ The response carries base64 audio in `choices[0].message.audio.data` — either 
 
 Thanks to [@strange2000](https://github.com/strange2000) for two exceptionally detailed bug reports: pinpointing the removed connection-fence API in DSH 0.2.3 ([#5](https://github.com/F-YXL/dsh-mimo-speak/issues/5), fixed in 0.1.4) and the shipped `prepare` script that broke pnpm ≥10 git-protocol installs ([#6](https://github.com/F-YXL/dsh-mimo-speak/issues/6), fixed in 0.1.7). Reports of this quality make the plugin better for everyone.
 
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/F-YXL"><img src="https://avatars.githubusercontent.com/u/170423531?v=4?s=100" width="100px;" alt="F-YXL"/><br /><sub><b>F-YXL</b></sub></a><br /><a href="https://github.com/F-YXL/dsh-mimo-speak/commits?author=F-YXL" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/strange2000"><img src="https://avatars.githubusercontent.com/u/70112127?v=4?s=100" width="100px;" alt="strange2000"/><br /><sub><b>strange2000</b></sub></a><br /><a href="https://github.com/F-YXL/dsh-mimo-speak/issues?q=author%3Astrange2000" title="Bug reports">🐛</a></td>
+    </tr>
+  </tbody>
+</table>
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+<!-- ALL-CONTRIBUTORS-LIST:END -->
+
+This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification. Contributions of any kind welcome!
+
 ## License
 
 [MIT](./LICENSE) © F-YXL. Commercial use is permitted — that is what MIT means.
