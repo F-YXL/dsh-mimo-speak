@@ -8,6 +8,16 @@ update check watches; GitHub Releases mirror the same notes.
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-14
+
+### Added
+
+- Support for DSH `0.3.0-rc.2` while keeping 0.2.2/0.2.3/0.3.0-rc.1
+  support. Zero code changes — the connection-fence interface is
+  identical on `0.3.0-rc.2` (host package diff against `0.3.0-rc.1`
+  shows no code changes). Verified on an isolated DSH `0.3.0-rc.2`
+  profile (fence 401/403/200).
+
 ## [0.1.7] - 2026-12-14
 
 ### Fixed
@@ -87,7 +97,8 @@ update check watches; GitHub Releases mirror the same notes.
   inline player with progress bar, four read scopes, voice cloning, the
   `mimo-tts-say` agent tool, and an optional Edge TTS fallback.
 
-[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.7...HEAD
+[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.8...HEAD
+[0.1.8]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.4...v0.1.5
