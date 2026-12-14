@@ -1,6 +1,6 @@
 # dsh-mimo-speak
 
-[English](README.md) | 中文
+[English](README.md) · 简体中文 · [繁體中文](README.zh-TW.md)
 
 [![npm version](https://img.shields.io/npm/v/dsh-mimo-speak.svg)](https://www.npmjs.com/package/dsh-mimo-speak)
 [![CI](https://github.com/F-YXL/dsh-mimo-speak/actions/workflows/ci.yml/badge.svg)](https://github.com/F-YXL/dsh-mimo-speak/actions/workflows/ci.yml)

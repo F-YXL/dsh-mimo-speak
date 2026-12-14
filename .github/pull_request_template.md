@@ -11,7 +11,7 @@
 - [ ] `npm test`
 - [ ] `node scripts/stub-e2e.mjs`
 - [ ] `npm run check:privacy` (maintainers: also `check:privacy:history`)
-- [ ] README.md and README.zh.md updated together, if user-visible
+- [ ] README.md, README.zh.md and README.zh-TW.md updated together, if user-visible
 - [ ] No API key, personal path, or other private data in code, logs, or screenshots
 
 ## Compatibility
