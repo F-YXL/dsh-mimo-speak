@@ -197,6 +197,10 @@ The response carries base64 audio in `choices[0].message.audio.data` — either 
 - Desktop (Electron) goes through the IPC fetch bridge; the route paths are unchanged.
 - Voice **input** is the official `@deepseek-ai/dsh-experimental-voice-input-bundle`, not this plugin. This one stops speaking as soon as the microphone opens, so the two do not feed back into each other.
 
+## Acknowledgements
+
+Thanks to [@strange2000](https://github.com/strange2000) for two exceptionally detailed bug reports: pinpointing the removed connection-fence API in DSH 0.2.3 ([#5](https://github.com/F-YXL/dsh-mimo-speak/issues/5), fixed in 0.1.4) and the shipped `prepare` script that broke pnpm ≥10 git-protocol installs ([#6](https://github.com/F-YXL/dsh-mimo-speak/issues/6), fixed in 0.1.7). Reports of this quality make the plugin better for everyone.
+
 ## License
 
 [MIT](./LICENSE) © F-YXL. Commercial use is permitted — that is what MIT means.
