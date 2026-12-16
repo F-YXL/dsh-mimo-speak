@@ -10,7 +10,7 @@
 
 把助手回复「读出来」的 DSH 插件：**「插件」页与「设置」页里的配置卡片** + **每条已定稿助手回复动作行里的音量按钮** + **带可拖动进度条的内联播放器**。语音由小米 MiMo TTS（`mimo-v2.5-tts`）合成，API Key 只存在于宿主侧，浏览器只发送文本、收到 WAV。
 
-面向 **deepseek-harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1` 与 `0.3.0-rc.2`**（`engines.dsh` 逐个显式列明已验证版本）。
+面向 **deepseek-harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1`、`0.3.0-rc.2` 与 `0.3.0-rc.3`**（`engines.dsh` 逐个显式列明已验证版本）。
 
 ## 功能
 
@@ -38,7 +38,7 @@
 
 ## 要求
 
-- DeepSeek Harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1` 或 `0.3.0-rc.2`（`engines.dsh` 逐个显式列明已验证版本）
+- DeepSeek Harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1`、`0.3.0-rc.2` 或 `0.3.0-rc.3`（`engines.dsh` 逐个显式列明已验证版本）
 - Node.js `>= 22.19`
 - 一个 MiMo API Key（https://api.xiaomimimo.com），仅运行时需要
 
@@ -55,7 +55,7 @@ Web 端改用 `web` profile（`dsh plugin --profile web add dsh-mimo-speak`）�
 **钉住某个版本：**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.8
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.9
 ```
 
 **从 GitHub 安装（开发 / 预发布）：**
@@ -118,7 +118,7 @@ dsh --profile <profile> --dump-config | grep mimo-speak   # 应看到 "# == dsh-
 
 ## 安全
 
-API Key 经宿主凭据库（`credentials/set`）写入，不会进入仓库文件、日志或浏览器。每条 `/api/mimo-speak/*` 路由先过宿主 Connection 信任栅栏（DSH 0.2.3、0.3.0-rc.1 与 0.3.0-rc.2 用 `connection.admit`，0.2.2 用 `connection.requestRejection`），来自应用可信来源之外的请求在动用密钥前就被拒绝；栅栏对畸形准入 fail-closed，POST 路由拒绝非 JSON 内容类型（`415`）。请求体上限 1 MiB，超长文本在句末截断。
+API Key 经宿主凭据库（`credentials/set`）写入，不会进入仓库文件、日志或浏览器。每条 `/api/mimo-speak/*` 路由先过宿主 Connection 信任栅栏（DSH 0.2.3、0.3.0-rc.1、0.3.0-rc.2 与 0.3.0-rc.3 用 `connection.admit`，0.2.2 用 `connection.requestRejection`），来自应用可信来源之外的请求在动用密钥前就被拒绝；栅栏对畸形准入 fail-closed，POST 路由拒绝非 JSON 内容类型（`415`）。请求体上限 1 MiB，超长文本在句末截断。
 
 `npm run check:privacy` 扫描全部已跟踪文件中的凭据、主目录路径与邮箱，以及 git-ignored 的 `.privacy-markers` 里列出的名字/主机名；`npm run check:privacy:history` 还会走遍历史中的每个 blob 与提交身份。CI 每次推送都跑全历史扫描，`npm publish` 在两道扫描都通过前拒绝执行（`prepublishOnly`）。
 
@@ -165,7 +165,7 @@ dsh-mimo-speak/
 
 **分发不会按宿主版本自动下载对应适配版本。** 本插件打包时把 `@deepseek-ai/dsh-*` 依赖锁死在某一个 release（当前 0.2.2-rc.1），别人拉到的就是同一份 `package.json`。真正的版本闸门只有一处：
 
-- `engines.dsh`：逐个显式列明已验证版本的闸门（当前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2`）。安装器只读这个字段，宿主版本不在名单内时静默跳过本插件。写成显式名单而非范围是有意的——在 includePrerelease 语义下，范围会静默放行未来未验证的版本。
+- `engines.dsh`：逐个显式列明已验证版本的闸门（当前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3`）。安装器只读这个字段，宿主版本不在名单内时静默跳过本插件。写成显式名单而非范围是有意的——在 includePrerelease 语义下，范围会静默放行未来未验证的版本。
 - `dsh.compatibility.dshReleases`：官方字段，镜像同一份已验证名单，供人阅读与工具参考；安装器并不读它，不是第二道闸门。未验证的版本（如 `0.3.0-alpha.1`、未来的 `0.3.0` 正式版）在核查并显式加入前不会被放行。
 
 运行时实际用的 `@deepseek-ai/dsh-*` 实例由**宿主 dsh 自带**，插件代码只是复用宿主环境里的版本。想让旧版 dsh 也能用，得单独发一份 pin 回旧版本的包（`scripts/pin-dsh-version.mjs` 一键生成），即「多版本并行发布」。

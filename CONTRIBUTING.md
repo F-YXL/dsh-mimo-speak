@@ -6,7 +6,7 @@ Thanks for taking the time to improve dsh-mimo-speak. This is a small plugin; th
 
 - **Bugs and feature ideas** — open an issue first if the change is not trivial. It is cheaper to agree on the shape than to redo the patch.
 - **Security problems** — do **not** open a public issue. See [SECURITY.md](./SECURITY.md).
-- **Version scope** — this plugin targets exactly the verified deepseek-harness releases `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4` `0.3.0-rc.1` and `0.3.0-rc.2`, listed explicitly in `engines.dsh` in `package.json` (`dsh.compatibility.dshReleases` mirrors the same set; the installer reads only `engines.dsh`). A change that needs a host API outside that set has to wait for a pin bump (see [MAINTAINING.md](./MAINTAINING.md)).
+- **Version scope** — this plugin targets exactly the verified deepseek-harness releases `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4` `0.3.0-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.3`, listed explicitly in `engines.dsh` in `package.json` (`dsh.compatibility.dshReleases` mirrors the same set; the installer reads only `engines.dsh`). A change that needs a host API outside that set has to wait for a pin bump (see [MAINTAINING.md](./MAINTAINING.md)).
 
 ## Setup
 
