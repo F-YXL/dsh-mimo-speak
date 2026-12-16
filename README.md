@@ -26,7 +26,7 @@ If MiMo fails and the `edge-tts` CLI is installed, the plugin can retry with a M
 
 ## Requirements
 
-- DeepSeek Harness `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, `0.3.0-rc.1`, or `0.3.0-rc.2` (the package lists each verified release explicitly in `engines.dsh`)
+- DeepSeek Harness `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, `0.3.0-rc.1`, `0.3.0-rc.2`, or `0.3.0-rc.3` (the package lists each verified release explicitly in `engines.dsh`)
 - Node.js `>= 22.19`
 - A MiMo API key from https://api.xiaomimimo.com, needed at runtime only
 
@@ -43,7 +43,7 @@ Use the `web` profile for the web app (`dsh plugin --profile web add dsh-mimo-sp
 **Pinned release:**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.8
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.9
 ```
 
 **From GitHub (development / pre-release):**
@@ -85,7 +85,7 @@ From a packed tarball:
 
 ```sh
 npm pack
-dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.8.tgz
+dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.9.tgz
 ```
 
 Both source and tarball installs are `updatable: false` inside DSH (no update prompt). Use the npm install for update prompts.
@@ -118,7 +118,7 @@ The key itself never goes in the profile config: paste it into the plugin card a
 
 ## Security
 
-The API key is written through the host credential store (`credentials/set`) and never ends up in a repo file, a log line or the browser. Every `/api/mimo-speak/*` route passes the host connection fence first (`connection.admit` on DSH 0.2.3, 0.3.0-rc.1 and 0.3.0-rc.2, `connection.requestRejection` on 0.2.2), so a request from outside the app's trusted origin is refused before any key is used. The fence fails closed on malformed admissions, and POST routes refuse non-JSON content types (`415`). Request bodies are capped at 1 MiB; overlong text is cut at a sentence boundary.
+The API key is written through the host credential store (`credentials/set`) and never ends up in a repo file, a log line or the browser. Every `/api/mimo-speak/*` route passes the host connection fence first (`connection.admit` on DSH 0.2.3, 0.3.0-rc.1, 0.3.0-rc.2 and 0.3.0-rc.3, `connection.requestRejection` on 0.2.2), so a request from outside the app's trusted origin is refused before any key is used. The fence fails closed on malformed admissions, and POST routes refuse non-JSON content types (`415`). Request bodies are capped at 1 MiB; overlong text is cut at a sentence boundary.
 
 `npm run check:privacy` scans every tracked file for credentials, home paths and email addresses, plus names or hostnames you list in the git-ignored `.privacy-markers`. `npm run check:privacy:history` also walks every blob and commit identity in the history, because `git log -p` publishes the past too. CI runs the full history scan on every push, and `npm publish` refuses to run unless both scans pass (`prepublishOnly`).
 
@@ -141,7 +141,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the version-
 
 ## Pinning to a dsh release
 
-The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. The gate is `engines.dsh`, an explicit list naming exactly the verified releases (`=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2`): the installer checks the host version against this list and silently skips the bundle when it does not match. It is a list, not a range, on purpose — under includePrerelease semantics a range would silently admit unverified future releases. `dsh.compatibility.dshReleases` mirrors the same verified set (`0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, `0.3.0-rc.1`, and `0.3.0-rc.2`, each `"compatible"`) as documentation for humans and tooling; the installer does not read it, so it is not a second gate. Unverified releases (for example `0.3.0-alpha.1`, or a future `0.3.0` stable) are deliberately not admitted until they have been checked and added explicitly.
+The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. The gate is `engines.dsh`, an explicit list naming exactly the verified releases (`=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3`): the installer checks the host version against this list and silently skips the bundle when it does not match. It is a list, not a range, on purpose — under includePrerelease semantics a range would silently admit unverified future releases. `dsh.compatibility.dshReleases` mirrors the same verified set (`0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, `0.3.0-rc.1`, `0.3.0-rc.2`, and `0.3.0-rc.3`, each `"compatible"`) as documentation for humans and tooling; the installer does not read it, so it is not a second gate. Unverified releases (for example `0.3.0-alpha.1`, or a future `0.3.0` stable) are deliberately not admitted until they have been checked and added explicitly.
 
 Two things to watch:
 
