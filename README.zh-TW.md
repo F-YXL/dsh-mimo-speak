@@ -10,7 +10,7 @@
 
 把助手回覆「讀出來」的 DSH 外掛：**「外掛」頁與「設定」頁裡的設定卡片** + **每條已定稿助手回覆操作列裡的音量按鈕** + **帶可拖曳進度條的內嵌播放器**。語音由小米 MiMo TTS（`mimo-v2.5-tts`）合成，API Key 只存在於宿主端，瀏覽器只傳送文字、收到 WAV。
 
-面向 **deepseek-harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1`、`0.3.0-rc.2` 與 `0.3.0-rc.3`**（`engines.dsh` 逐個顯式列明已驗證版本）。
+面向 **deepseek-harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3` 與 `0.3.0-rc.4`**（`engines.dsh` 逐個顯式列明已驗證版本）。
 
 ## 功能
 
@@ -38,7 +38,7 @@
 
 ## 系統需求
 
-- DeepSeek Harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1`、`0.3.0-rc.2` 或 `0.3.0-rc.3`（`engines.dsh` 逐個顯式列明已驗證版本）
+- DeepSeek Harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3` 或 `0.3.0-rc.4`（`engines.dsh` 逐個顯式列明已驗證版本）
 - Node.js `>= 22.19`
 - 一個 MiMo API Key（https://api.xiaomimimo.com），僅執行時需要
 
@@ -55,7 +55,7 @@ Web 端改用 `web` profile（`dsh plugin --profile web add dsh-mimo-speak`）�
 **鎖定某個版本：**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.9
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.10
 ```
 
 **從 GitHub 安裝（開發 / 預先發布）：**
@@ -118,7 +118,7 @@ dsh --profile <profile> --dump-config | grep mimo-speak   # 應看到 "# == dsh-
 
 ## 安全
 
-API Key 經宿主憑證儲存庫（`credentials/set`）寫入，不會進入儲存庫檔案、記錄或瀏覽器。每條 `/api/mimo-speak/*` 路由先過宿主 Connection 信任圍欄（DSH 0.2.3、0.3.0-rc.1、0.3.0-rc.2 與 0.3.0-rc.3 用 `connection.admit`，0.2.2 用 `connection.requestRejection`），來自應用程式可信來源之外的請求在動用金鑰前就被拒絕；圍欄對畸形准入 fail-closed，POST 路由拒絕非 JSON 內容型別（`415`）。請求主體上限 1 MiB，超長文字在句末截斷。
+API Key 經宿主憑證儲存庫（`credentials/set`）寫入，不會進入儲存庫檔案、記錄或瀏覽器。每條 `/api/mimo-speak/*` 路由先過宿主 Connection 信任圍欄（DSH 0.2.3、0.3.0-rc.1、0.3.0-rc.2、0.3.0-rc.3 與 0.3.0-rc.4 用 `connection.admit`，0.2.2 用 `connection.requestRejection`），來自應用程式可信來源之外的請求在動用金鑰前就被拒絕；圍欄對畸形准入 fail-closed，POST 路由拒絕非 JSON 內容型別（`415`）。請求主體上限 1 MiB，超長文字在句末截斷。
 
 `npm run check:privacy` 掃描全部已追蹤檔案中的憑證、主目錄路徑與電子郵件，以及 git-ignored 的 `.privacy-markers` 裡列出的名字/主機名稱；`npm run check:privacy:history` 還會走遍歷史中的每個 blob 與提交身分。CI 每次推送都跑全歷史掃描，`npm publish` 在兩道掃描都透過前拒絕執行（`prepublishOnly`）。
 
@@ -165,7 +165,7 @@ dsh-mimo-speak/
 
 **發行不會依宿主版本自動下載對應相容版本。** 本外掛打包時把 `@deepseek-ai/dsh-*` 相依性鎖定在某一個 release（當前 0.2.2-rc.1），其他人取得的就是同一份 `package.json`。真正的版本閘門只有一處：
 
-- `engines.dsh`：逐個顯式列明已驗證版本的閘門（當前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3`）。安裝程式只讀這個欄位，宿主版本不在名單內時靜默跳過本外掛。寫成顯式名單而非範圍是有意的——在 includePrerelease 語義下，範圍會靜默放行未來未驗證的版本。
+- `engines.dsh`：逐個顯式列明已驗證版本的閘門（當前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4`）。安裝程式只讀這個欄位，宿主版本不在名單內時靜默跳過本外掛。寫成顯式名單而非範圍是有意的——在 includePrerelease 語義下，範圍會靜默放行未來未驗證的版本。
 - `dsh.compatibility.dshReleases`：官方欄位，鏡像同一份已驗證名單，供人閱讀與工具參考；安裝程式並不讀它，不是第二道閘門。未驗證的版本（如 `0.3.0-alpha.1`、未來的 `0.3.0` 正式版）在核查並顯式加入前不會被放行。
 
 執行時實際用的 `@deepseek-ai/dsh-*` 執行個體由**宿主 dsh 自帶**，外掛程式碼只是重用宿主環境裡的版本。想讓舊版 dsh 也能用，得單獨發一份 pin 回舊版本的包（`scripts/pin-dsh-version.mjs` 一鍵產生），即「多版本並行發布」。
