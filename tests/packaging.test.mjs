@@ -40,6 +40,20 @@ test('engines.dsh is an explicit list matching the compatibility manifest', () =
   assert.equal(pkg.peerDependencies['@deepseek-ai/dsh-credentials'], pkg.engines.dsh)
 })
 
+test('engines.dsh admits exactly the verified host releases and no future ones', () => {
+  const admitted = pkg.engines.dsh.split('||').map(part => part.trim().slice(1))
+  assert.equal(new Set(admitted).size, admitted.length, 'engines.dsh must not contain duplicates')
+  assert.deepEqual(admitted, [
+    '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5',
+    '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4',
+    '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5',
+    '0.4.0-alpha.1',
+  ])
+  for (const unverified of ['0.3.0-alpha.1', '0.3.0-rc.6', '0.3.0', '0.4.0-alpha.2', '0.4.0']) {
+    assert.ok(!admitted.includes(unverified), `${unverified} must stay unadmitted until verified`)
+  }
+})
+
 test('every exports / main / types / files target exists', () => {
   const targets = [pkg.main, pkg.types, ...(pkg.files ?? [])]
   const collect = (value) => {
