@@ -8,6 +8,24 @@ update check watches; GitHub Releases mirror the same notes.
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-27
+
+### Added
+
+- Support for DSH `0.4.0-alpha.2`, `0.4.0-alpha.3` and `0.4.0-rc.1`
+  while keeping 0.2.2/0.2.3/0.3.0-rc.1/rc.2/rc.3/rc.4/rc.5 and
+  `0.4.0-alpha.1` support. Zero runtime code changes. The host
+  packages this plugin touches gain only additive surface between
+  `0.4.0-alpha.1` and `0.4.0-alpha.3` (cordis namespace/fiber-task
+  additions, a client-connection context declaration), and
+  `0.4.0-rc.1` is content-identical to `0.4.0-alpha.3` apart from
+  version metadata; the cordis peer now also admits `~4.3.0`, the
+  cordis `0.4.0-rc.1` ships. Verified on isolated DSH
+  `0.4.0-alpha.2`, `0.4.0-alpha.3` and `0.4.0-rc.1` profiles
+  (fence 401/403/200 on all three). The packaging gate asserts the
+  exact admitted host set and that unverified future releases
+  (`0.4.0-alpha.4`, `0.4.0-rc.2`, `0.4.0`) stay rejected.
+
 ## [0.1.11] - 2026-12-24
 
 ### Added
@@ -134,7 +152,8 @@ update check watches; GitHub Releases mirror the same notes.
   inline player with progress bar, four read scopes, voice cloning, the
   `mimo-tts-say` agent tool, and an optional Edge TTS fallback.
 
-[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.11...HEAD
+[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.12...HEAD
+[0.1.12]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.8...v0.1.9

@@ -47,9 +47,9 @@ test('engines.dsh admits exactly the verified host releases and no future ones',
     '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.4', '0.2.2-rc.5',
     '0.2.3-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.3', '0.2.3-alpha.4',
     '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5',
-    '0.4.0-alpha.1',
+    '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1',
   ])
-  for (const unverified of ['0.3.0-alpha.1', '0.3.0-rc.6', '0.3.0', '0.4.0-alpha.2', '0.4.0']) {
+  for (const unverified of ['0.3.0-alpha.1', '0.3.0-rc.6', '0.3.0', '0.4.0-alpha.4', '0.4.0-rc.2', '0.4.0']) {
     assert.ok(!admitted.includes(unverified), `${unverified} must stay unadmitted until verified`)
   }
 })
