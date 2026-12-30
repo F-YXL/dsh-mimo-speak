@@ -39,13 +39,18 @@ import { SpeakAction } from './SpeakAction.tsx'
 import { TtsSettingsController } from './settings-controller.ts'
 import { ensureTtsStatus, ttsStatusStore } from './status.ts'
 import { injectStyles } from './styles.ts'
+import { warnHostIncompatibleOnce } from './host-compat.ts'
 
 export type {
   BundleConfigCardProps, SettingsSectionCardProps, SpeakActionInjected, SpeakActionProps,
 } from './slots.ts'
 
-/** Required services (cordis fiber inject); remote.credentials stores the API key. */
-export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.credentials']
+/**
+ * No hard inject: each feature waits for only the services it needs, so a
+ * future host removing one interface degrades that feature instead of
+ * disabling the whole plugin. Updates stay optional.
+ */
+export const inject: string[] = []
 
 /**
  * Mount the speak entry and the Plugins-page configuration card.
@@ -53,73 +58,65 @@ export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.crede
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => injectStyles(), 'dsh-mimo-speak: styles')
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-mimo-speak: dictionaries')
-  const t = ctx.locale.bind(NS)
-
-  // The typed API key stores through the platform's credentials remote — the
-  // same host operation the official add-model credential editor writes
-  // through — so the literal key never lands in a configuration file.
-  const controller = new TtsSettingsController(
-    ctx.configForms.get<TtsSettings>(MIMOSPEAK_NAMESPACE),
-    async (ref, value) => (await ctx.remote.credentials.set(ref, value)).ok,
-  )
-  ctx.effect(() => () => { controller.dispose() }, 'dsh-mimo-speak: settings form')
-
-  // The configuration card edits the plugin's configuration namespace, so it
-  // exists only while the Host serves it — a deployment without the plugin
-  // shows no trace of it.
-  ctx.effect(
-    () => ctx.configForms.whileServed([MIMOSPEAK_NAMESPACE], () => {
-      // Keyed by the package name: the Plugins page dispatches
-      // `plugins.bundle.config` with `entryKey: pkg.name`.
-      const offCard = ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
-        name: 'plugins.bundle.config',
-        key: MIMOSPEAK_PACKAGE_KEY,
-        locale: NS,
-        inject: () => controller.inject(),
-      }, BundleConfigCard))
-      return () => { offCard() }
-    }),
-    'dsh-mimo-speak: plugins-page card',
-  )
-
-  // The same form also has a seat in DSH's global Settings panel. It uses its
-  // own controller so mounting one surface never discards the other's draft;
-  // both are gated on the Host serving the namespace.
-  const settingsController = new TtsSettingsController(
-    ctx.configForms.get<TtsSettings>(MIMOSPEAK_NAMESPACE),
-    async (ref, value) => (await ctx.remote.credentials.set(ref, value)).ok,
-  )
-  ctx.effect(() => () => { settingsController.dispose() }, 'dsh-mimo-speak: settings-section form')
-  ctx.effect(
-    () => ctx.configForms.whileServed([MIMOSPEAK_NAMESPACE], () => {
-      const offSection = ctx.slots.inject('settings.section', () => ctx.slots.register({
-        name: 'settings.section',
-        id: SETTINGS_SECTION_ID,
-        order: SETTINGS_SECTION_ORDER,
-        label: () => t('settingsTitle'),
-        locale: NS,
-        inject: () => settingsController.inject(),
-      }, SettingsSectionCard))
-      return () => { offSection() }
-    }),
-    'dsh-mimo-speak: settings section',
-  )
-
-  // Automatic read-aloud needs the resolved engine settings before the user
-  // ever hovers a speaker, so prime the status mirror once at boot instead of
-  // waiting for the first interaction.
   void ensureTtsStatus()
 
-  ctx.slots.inject('conversation.chat.assistant-actions', () => ctx.slots.register({
-    name: 'conversation.chat.assistant-actions',
-    id: 'mimo-speak',
-    order: 20,
-    locale: NS,
-    inject: () => ({
-      hooks: { status: ttsStatusStore() },
-      ensureStatus: () => { void ensureTtsStatus() },
-      synthesize: requestSpeech,
-    }),
-  }, SpeakAction))
+  // Speak action: needs only slots + locale.
+  ctx.inject(['slots', 'locale'], (child) => {
+    try {
+      child.effect(() => child.locale.register(NS, { zh, en }), 'dsh-mimo-speak: dictionaries')
+      child.slots.inject('conversation.chat.assistant-actions', () => child.slots.register({
+        name: 'conversation.chat.assistant-actions',
+        id: 'mimo-speak',
+        order: 20,
+        locale: NS,
+        inject: () => ({
+          hooks: { status: ttsStatusStore() },
+          ensureStatus: () => { void ensureTtsStatus() },
+          synthesize: requestSpeech,
+        }),
+      }, SpeakAction))
+    } catch (error) { warnHostIncompatibleOnce('speak-action', error) }
+  })
+
+  // Configuration cards: additionally need configForms + remote.credentials.
+  // If a future host removes those, only the cards degrade.
+  ctx.inject(['slots', 'locale', 'configForms', 'remote', 'remote.credentials'], (child) => {
+    try {
+      const t = child.locale.bind(NS)
+      const makeController = () => new TtsSettingsController(
+        child.configForms.get<TtsSettings>(MIMOSPEAK_NAMESPACE),
+        async (ref, value) => (await child.remote.credentials.set(ref, value)).ok,
+      )
+      const controller = makeController()
+      child.effect(() => () => { controller.dispose() }, 'dsh-mimo-speak: settings form')
+      child.effect(
+        () => child.configForms.whileServed([MIMOSPEAK_NAMESPACE], () => {
+          const offCard = child.slots.inject('plugins.bundle.config', () => child.slots.register({
+            name: 'plugins.bundle.config',
+            key: MIMOSPEAK_PACKAGE_KEY,
+            locale: NS,
+            inject: () => controller.inject(),
+          }, BundleConfigCard))
+          return () => { offCard() }
+        }),
+        'dsh-mimo-speak: plugins-page card',
+      )
+      const settingsController = makeController()
+      child.effect(() => () => { settingsController.dispose() }, 'dsh-mimo-speak: settings-section form')
+      child.effect(
+        () => child.configForms.whileServed([MIMOSPEAK_NAMESPACE], () => {
+          const offSection = child.slots.inject('settings.section', () => child.slots.register({
+            name: 'settings.section',
+            id: SETTINGS_SECTION_ID,
+            order: SETTINGS_SECTION_ORDER,
+            label: () => t('settingsTitle'),
+            locale: NS,
+            inject: () => settingsController.inject(),
+          }, SettingsSectionCard))
+          return () => { offSection() }
+        }),
+        'dsh-mimo-speak: settings section',
+      )
+    } catch (error) { warnHostIncompatibleOnce('config-cards', error) }
+  })
 }

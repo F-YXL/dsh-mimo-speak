@@ -116,6 +116,8 @@ export interface TtsSettings {
 export interface TtsStatusView {
     /** Whether the Host resolves a non-empty API key. */
     configured: boolean;
+    /** Host lacks an interface this plugin needs; updating is optional, feature degraded. */
+    hostIncompatible?: boolean;
     /** Effective model id. */
     model: string;
     /** Effective preset voice. */
@@ -143,7 +145,7 @@ export interface TtsStatusView {
     muteWhileRecording: boolean;
 }
 /** Failure codes the synthesize route returns; the browser maps them to copy. */
-export type TtsErrorCode = 'bad-request' | 'not-configured' | 'text-too-long' | 'voice-sample-unreadable' | 'timeout' | 'upstream-error' | 'invalid-audio';
+export type TtsErrorCode = 'bad-request' | 'not-configured' | 'text-too-long' | 'voice-sample-unreadable' | 'timeout' | 'upstream-error' | 'invalid-audio' | 'host-incompatible';
 /** JSON error body returned by this plugin's routes. */
 export interface TtsErrorBody {
     error: {

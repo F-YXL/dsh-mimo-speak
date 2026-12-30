@@ -139,6 +139,8 @@ export interface TtsSettings {
 export interface TtsStatusView {
   /** Whether the Host resolves a non-empty API key. */
   configured: boolean
+  /** Host lacks an interface this plugin needs; updating is optional, feature degraded. */
+  hostIncompatible?: boolean
   /** Effective model id. */
   model: string
   /** Effective preset voice. */
@@ -175,6 +177,7 @@ export type TtsErrorCode =
   | 'timeout'
   | 'upstream-error'
   | 'invalid-audio'
+  | 'host-incompatible'
 
 /** JSON error body returned by this plugin's routes. */
 export interface TtsErrorBody {

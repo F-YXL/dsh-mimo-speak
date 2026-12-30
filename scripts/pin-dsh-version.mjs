@@ -9,9 +9,8 @@
  *     release，必须按该 release 的 peer/dependency 实测值取（见下方 npm 查询）；
  *   - 与宿主共享实例的包（cordis、dsh-scope）要同时写在 peerDependencies 与
  *     devDependencies 里；其余 dsh-* 只在 devDependencies（仅类型检查用）；
- *   - 安装器只读 engines.dsh，且它必须是显式 =<version> 名单，不能写范围：
- *     includePrerelease 语义下范围会静默放行未来未验证版本。
- *     dsh.compatibility.dshReleases 只是镜像同一名单给人/工具看，不构成闸门。
+ *   - 安装器只读 engines.dsh：有界范围 >=0.2.2-rc.1 <0.5.0（更新可选）。
+ *     本脚本不改 engines；dsh.compatibility.dshReleases 是已实测名单标注。
  *
  * 用法：
  *   node scripts/pin-dsh-version.mjs <release> [--self] [--install] [--dry-run]
@@ -104,6 +103,7 @@ for (const bucket of ['peerDependencies', 'devDependencies']) {
   for (const name of Object.keys(deps)) {
     if (name === '@deepseek-ai/cordis' || name === '@deepseek-ai/schemastery') continue
     if (name === '@deepseek-ai/dsh-scope') continue
+    if (name === '@deepseek-ai/dsh-credentials' && bucket === 'peerDependencies') continue
     if (name !== '@deepseek-ai/dsh' && !name.startsWith('@deepseek-ai/dsh-')) continue
     if (deps[name] !== releaseArg) {
       changes.push(`${bucket} ${name}: ${deps[name]} → ${releaseArg}`)
@@ -177,12 +177,19 @@ if (schemRange) {
   }
 }
 
-// 3) engines.dsh 收敛为这一个 release 的显式等值（整 pin 移动语义）。
-const enginesDsh = exactEngines(releaseArg)
-if (pkg.engines?.dsh !== enginesDsh) {
-  changes.push(`engines.dsh: ${pkg.engines?.dsh ?? '(无)'} → ${enginesDsh}`)
+// 3) engines.dsh 有界范围不变（更新可选策略）；目标 release 在范围外时警告。
+exactEngines(releaseArg) // validate format only
+const RANGE = '>=0.2.2-rc.1 <0.5.0'
+if (pkg.engines?.dsh !== RANGE) {
+  changes.push(`engines.dsh: ${pkg.engines?.dsh ?? '(无)'} → ${RANGE}`)
   pkg.engines = pkg.engines ?? {}
-  pkg.engines.dsh = enginesDsh
+  pkg.engines.dsh = RANGE
+}
+for (const peer of ['@deepseek-ai/dsh-scope', '@deepseek-ai/dsh-credentials']) {
+  if (pkg.peerDependencies?.[peer] !== undefined && pkg.peerDependencies[peer] !== RANGE) {
+    changes.push(`peerDependencies ${peer}: ${pkg.peerDependencies[peer]} → ${RANGE}`)
+    pkg.peerDependencies[peer] = RANGE
+  }
 }
 
 // 3.5) dsh.compatibility.dshReleases：官方兼容性声明字段，镜像 engines.dsh

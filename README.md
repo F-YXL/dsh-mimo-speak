@@ -26,7 +26,7 @@ If MiMo fails and the `edge-tts` CLI is installed, the plugin can retry with a M
 
 ## Requirements
 
-- DeepSeek Harness `0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, or `0.4.0-rc.1` (the package lists each verified release explicitly in `engines.dsh`)
+- DeepSeek Harness `>=0.2.2-rc.1 <0.5.0` (bounded range in `engines.dsh`; tested up to `0.4.0-rc.2` and `0.4.1-alpha.1`). Updates are optional: a newer DSH in range keeps this version running, and skipping a plugin update never disables it. Note `<0.5.0` also admits `0.5.0` prereleases (they sort below `0.5.0`); `0.5.0` stable and above are out of range — there the host exemption (`dsh plugin allow-version`) can still run it at your own risk.
 - Node.js `>= 22.19`
 - A MiMo API key from https://api.xiaomimimo.com, needed at runtime only
 
@@ -43,7 +43,7 @@ Use the `web` profile for the web app (`dsh plugin --profile web add dsh-mimo-sp
 **Pinned release:**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.13
+dsh plugin --profile desktop add dsh-mimo-speak@0.2.0
 ```
 
 **From GitHub (development / pre-release):**
@@ -85,7 +85,7 @@ From a packed tarball:
 
 ```sh
 npm pack
-dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.13.tgz
+dsh plugin --profile <profile> add ./dsh-mimo-speak-0.2.0.tgz
 ```
 
 Both source and tarball installs are `updatable: false` inside DSH (no update prompt). Use the npm install for update prompts.
@@ -141,7 +141,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the version-
 
 ## Pinning to a dsh release
 
-The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. The gate is `engines.dsh`, an explicit list naming exactly the verified releases (`=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1 || =0.4.0-alpha.2 || =0.4.0-alpha.3 || =0.4.0-rc.1 || =0.4.0-rc.2 || =0.4.1-alpha.1`): the installer checks the host version against this list and silently skips the bundle when it does not match. It is a list, not a range, on purpose — under includePrerelease semantics a range would silently admit unverified future releases. `dsh.compatibility.dshReleases` mirrors the same verified set (`0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, `0.4.0-rc.1`, `0.4.0-rc.2`, and `0.4.1-alpha.1`, each `"compatible"`) as documentation for humans and tooling; the installer does not read it, so it is not a second gate. Unverified releases (for example `0.3.0-alpha.1`, `0.3.0-rc.6`, `0.4.0-alpha.4`, `0.4.1-alpha.2`, or a future `0.4.0`/`0.4.1` stable) are deliberately not admitted until they have been checked and added explicitly.
+Compatibility is a bounded range, not an exact list: `engines.dsh` is `>=0.2.2-rc.1 <0.5.0`, so updating DSH within range never forces a plugin update, and skipping updates keeps working. `dsh.compatibility.dshReleases` lists the releases actually tested (through `0.4.0-rc.2` and `0.4.1-alpha.1`) as a label, not a gate. Untested in-range hosts run at your own risk; if a future host removes an interface this plugin needs, the affected feature degrades with a clear `host-incompatible` message instead of silently breaking. Existing users on an exact-list release (<=0.1.13) update once to 0.2.0 to get this policy; or keep the old version running on a newer host via the host exemption (`dsh plugin allow-version`, exact plugin×host pair, risk acknowledged).
 
 Two things to watch:
 

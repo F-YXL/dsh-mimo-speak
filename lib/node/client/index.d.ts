@@ -17,7 +17,11 @@
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 export type { BundleConfigCardProps, SettingsSectionCardProps, SpeakActionInjected, SpeakActionProps, } from './slots.ts';
-/** Required services (cordis fiber inject); remote.credentials stores the API key. */
+/**
+ * No hard inject: each feature waits for only the services it needs, so a
+ * future host removing one interface degrades that feature instead of
+ * disabling the whole plugin. Updates stay optional.
+ */
 export declare const inject: string[];
 /**
  * Mount the speak entry and the Plugins-page configuration card.

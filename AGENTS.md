@@ -89,13 +89,14 @@ details, and any credential (API key, token, password, private key).
   `npm run build` and commit `lib/` in the same commit. CI fails on drift.
 - A behaviour change needs a test that fails without it. "It builds" is
   not verification; run `npm test` and `node scripts/stub-e2e.mjs`.
-- The installer reads **only** `engines.dsh`, which must stay an explicit
-  `=<version> || …` list of verified host releases — never a range, which
-  under includePrerelease semantics silently admits unverified future
-  releases. `dsh.compatibility.dshReleases` mirrors that same set for
-  humans/tooling and gates nothing; keep the two (and the
-  `dsh-scope`/`dsh-credentials` peer lists) in sync — the packaging test
-  fails when they drift. Never hand-trim the list to one version.
+- The installer reads **only** `engines.dsh`, which must stay a bounded
+  range (`>=0.2.2-rc.1 <0.5.0`): updates are optional and users must
+  never be forced to update, but an unbounded range is forbidden.
+  `dsh.compatibility.dshReleases` is the tested list (a label, not a
+  gate); keep the `dsh-scope`/`dsh-credentials` peers equal to the
+  range — the packaging test fails when they drift. New host releases
+  are smoke-tested and added to the tested list; the upper bound moves
+  only after testing the next line.
 - Release steps live in [MAINTAINING.md](./MAINTAINING.md); contributor
   rules in [CONTRIBUTING.md](./CONTRIBUTING.md). If this file and those
   disagree on privacy, this file wins.
