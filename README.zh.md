@@ -55,7 +55,7 @@ Web 端改用 `web` profile（`dsh plugin --profile web add dsh-mimo-speak`）�
 **钉住某个版本：**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.12
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.13
 ```
 
 **从 GitHub 安装（开发 / 预发布）：**
@@ -165,7 +165,7 @@ dsh-mimo-speak/
 
 **分发不会按宿主版本自动下载对应适配版本。** 本插件打包时把 `@deepseek-ai/dsh-*` 依赖锁死在某一个 release（当前 0.2.2-rc.1），别人拉到的就是同一份 `package.json`。真正的版本闸门只有一处：
 
-- `engines.dsh`：逐个显式列明已验证版本的闸门（当前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1 || =0.4.0-alpha.2 || =0.4.0-alpha.3 || =0.4.0-rc.1`）。安装器只读这个字段，宿主版本不在名单内时静默跳过本插件。写成显式名单而非范围是有意的——在 includePrerelease 语义下，范围会静默放行未来未验证的版本。
+- `engines.dsh`：逐个显式列明已验证版本的闸门（当前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1 || =0.4.0-alpha.2 || =0.4.0-alpha.3 || =0.4.0-rc.1 || =0.4.0-rc.2 || =0.4.1-alpha.1`）。安装器只读这个字段，宿主版本不在名单内时静默跳过本插件。写成显式名单而非范围是有意的——在 includePrerelease 语义下，范围会静默放行未来未验证的版本。
 - `dsh.compatibility.dshReleases`：官方字段，镜像同一份已验证名单，供人阅读与工具参考；安装器并不读它，不是第二道闸门。未验证的版本（如 `0.3.0-alpha.1`、未来的 `0.3.0` 正式版）在核查并显式加入前不会被放行。
 
 运行时实际用的 `@deepseek-ai/dsh-*` 实例由**宿主 dsh 自带**，插件代码只是复用宿主环境里的版本。想让旧版 dsh 也能用，得单独发一份 pin 回旧版本的包（`scripts/pin-dsh-version.mjs` 一键生成），即「多版本并行发布」。

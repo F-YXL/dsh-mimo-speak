@@ -43,7 +43,7 @@ Use the `web` profile for the web app (`dsh plugin --profile web add dsh-mimo-sp
 **Pinned release:**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.12
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.13
 ```
 
 **From GitHub (development / pre-release):**
@@ -85,7 +85,7 @@ From a packed tarball:
 
 ```sh
 npm pack
-dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.12.tgz
+dsh plugin --profile <profile> add ./dsh-mimo-speak-0.1.13.tgz
 ```
 
 Both source and tarball installs are `updatable: false` inside DSH (no update prompt). Use the npm install for update prompts.
@@ -141,7 +141,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions and the version-
 
 ## Pinning to a dsh release
 
-The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. The gate is `engines.dsh`, an explicit list naming exactly the verified releases (`=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1 || =0.4.0-alpha.2 || =0.4.0-alpha.3 || =0.4.0-rc.1`): the installer checks the host version against this list and silently skips the bundle when it does not match. It is a list, not a range, on purpose — under includePrerelease semantics a range would silently admit unverified future releases. `dsh.compatibility.dshReleases` mirrors the same verified set (`0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, and `0.4.0-rc.1`, each `"compatible"`) as documentation for humans and tooling; the installer does not read it, so it is not a second gate. Unverified releases (for example `0.3.0-alpha.1`, `0.3.0-rc.6`, `0.4.0-alpha.4`, `0.4.0-rc.2`, or a future `0.4.0` stable) are deliberately not admitted until they have been checked and added explicitly.
+The package pins one set of `@deepseek-ai/dsh-*` dependencies; npm will not pick a matching build for the host. The gate is `engines.dsh`, an explicit list naming exactly the verified releases (`=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1 || =0.4.0-alpha.2 || =0.4.0-alpha.3 || =0.4.0-rc.1 || =0.4.0-rc.2 || =0.4.1-alpha.1`): the installer checks the host version against this list and silently skips the bundle when it does not match. It is a list, not a range, on purpose — under includePrerelease semantics a range would silently admit unverified future releases. `dsh.compatibility.dshReleases` mirrors the same verified set (`0.2.2-rc.1`–`rc.5`, `0.2.3-alpha.1`–`alpha.4`, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3`, `0.3.0-rc.4`, `0.3.0-rc.5`, `0.4.0-alpha.1`, `0.4.0-alpha.2`, `0.4.0-alpha.3`, `0.4.0-rc.1`, `0.4.0-rc.2`, and `0.4.1-alpha.1`, each `"compatible"`) as documentation for humans and tooling; the installer does not read it, so it is not a second gate. Unverified releases (for example `0.3.0-alpha.1`, `0.3.0-rc.6`, `0.4.0-alpha.4`, `0.4.1-alpha.2`, or a future `0.4.0`/`0.4.1` stable) are deliberately not admitted until they have been checked and added explicitly.
 
 Two things to watch:
 
