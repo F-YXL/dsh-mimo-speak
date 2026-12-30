@@ -55,7 +55,7 @@ Web 端改用 `web` profile（`dsh plugin --profile web add dsh-mimo-speak`）�
 **鎖定某個版本：**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.12
+dsh plugin --profile desktop add dsh-mimo-speak@0.1.13
 ```
 
 **從 GitHub 安裝（開發 / 預先發布）：**
@@ -165,7 +165,7 @@ dsh-mimo-speak/
 
 **發行不會依宿主版本自動下載對應相容版本。** 本外掛打包時把 `@deepseek-ai/dsh-*` 相依性鎖定在某一個 release（當前 0.2.2-rc.1），其他人取得的就是同一份 `package.json`。真正的版本閘門只有一處：
 
-- `engines.dsh`：逐個顯式列明已驗證版本的閘門（當前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1 || =0.4.0-alpha.2 || =0.4.0-alpha.3 || =0.4.0-rc.1`）。安裝程式只讀這個欄位，宿主版本不在名單內時靜默跳過本外掛。寫成顯式名單而非範圍是有意的——在 includePrerelease 語義下，範圍會靜默放行未來未驗證的版本。
+- `engines.dsh`：逐個顯式列明已驗證版本的閘門（當前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1 || =0.4.0-alpha.2 || =0.4.0-alpha.3 || =0.4.0-rc.1 || =0.4.0-rc.2 || =0.4.1-alpha.1`）。安裝程式只讀這個欄位，宿主版本不在名單內時靜默跳過本外掛。寫成顯式名單而非範圍是有意的——在 includePrerelease 語義下，範圍會靜默放行未來未驗證的版本。
 - `dsh.compatibility.dshReleases`：官方欄位，鏡像同一份已驗證名單，供人閱讀與工具參考；安裝程式並不讀它，不是第二道閘門。未驗證的版本（如 `0.3.0-alpha.1`、未來的 `0.3.0` 正式版）在核查並顯式加入前不會被放行。
 
 執行時實際用的 `@deepseek-ai/dsh-*` 執行個體由**宿主 dsh 自帶**，外掛程式碼只是重用宿主環境裡的版本。想讓舊版 dsh 也能用，得單獨發一份 pin 回舊版本的包（`scripts/pin-dsh-version.mjs` 一鍵產生），即「多版本並行發布」。

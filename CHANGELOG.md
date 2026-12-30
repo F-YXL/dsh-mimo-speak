@@ -8,6 +8,22 @@ update check watches; GitHub Releases mirror the same notes.
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-30
+
+### Added
+
+- Support for DSH `0.4.0-rc.2` and `0.4.1-alpha.1` while keeping all
+  previously verified releases. Zero runtime code changes. Between
+  `0.4.0-rc.1` and `0.4.0-rc.2` the host packages this plugin touches
+  change only inside the chat/conversation UI; `0.4.1-alpha.1`
+  renames cordis fiber internals (`ctx.plugin`/`fiber.uid`/`FiberState`)
+  that this plugin does not call, and the cordis peer now also admits
+  `~4.3.1-alpha.1`, the cordis `0.4.1-alpha.1` ships. Verified on
+  isolated DSH `0.4.0-rc.2` and `0.4.1-alpha.1` profiles (fence
+  401/403/200 on both). The packaging gate asserts the exact admitted
+  host set and that unverified future releases (`0.4.0-alpha.4`,
+  `0.4.1-alpha.2`, `0.4.0`, `0.4.1`) stay rejected.
+
 ## [0.1.12] - 2026-12-27
 
 ### Added
@@ -152,7 +168,8 @@ update check watches; GitHub Releases mirror the same notes.
   inline player with progress bar, four read scopes, voice cloning, the
   `mimo-tts-say` agent tool, and an optional Edge TTS fallback.
 
-[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.12...HEAD
+[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.13...HEAD
+[0.1.13]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.12...v0.1.13
 [0.1.12]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.9...v0.1.10
