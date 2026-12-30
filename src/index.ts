@@ -101,13 +101,17 @@ interface CredentialsService {
  * unknown reference, or a missing value all resolve to an empty key, which
  * the engine reports as `not-configured`.
  */
-async function resolveEngineSnapshot(ctx: Context, config: Config): Promise<ReturnType<typeof resolveEngineConfig>> {
+export async function resolveEngineSnapshot(ctx: Context, config: Config, strict = false): Promise<ReturnType<typeof resolveEngineConfig> & { hostIncompatible?: boolean }> {
   const credentials = (ctx as unknown as { get?(name: string): unknown }).get?.('credentials') as
     | CredentialsService
     | undefined
   const ref = (config.apiKeyEnv.get() ?? '').trim()
   let apiKey = ''
-  if (credentials !== undefined && ref !== '') {
+  let hostIncompatible = false
+  if (ref !== '' && (credentials === undefined || typeof credentials.resolve !== 'function' || typeof credentialRef !== 'function')) {
+    hostIncompatible = true
+    if (strict) throw new TtsError('host-incompatible', 'This DSH host does not provide the credentials interface dsh-mimo-speak needs. The plugin stays installed; update DSH or the plugin when convenient.')
+  } else if (credentials !== undefined && ref !== '') {
     try {
       const resolved = await credentials.resolve(credentialRef(ref))
       apiKey = (resolved?.value ?? '').trim()
@@ -115,7 +119,7 @@ async function resolveEngineSnapshot(ctx: Context, config: Config): Promise<Retu
       apiKey = ''
     }
   }
-  return resolveEngineConfig({
+  const engine = resolveEngineConfig({
     apiKey,
     baseUrl: config.baseUrl.get(),
     model: config.model.get(),
@@ -124,7 +128,9 @@ async function resolveEngineSnapshot(ctx: Context, config: Config): Promise<Retu
     style: config.style.get(),
     maxChars: config.maxChars.get(),
     timeoutMs: config.timeoutMs.get(),
-  })
+  }) as ReturnType<typeof resolveEngineConfig> & { hostIncompatible?: boolean }
+  // attach after resolveEngineConfig (it returns a fresh object)
+  return Object.assign(engine, hostIncompatible ? { hostIncompatible: true } : {})
 }
 
 /**
@@ -212,6 +218,12 @@ export function connectionRejection(
   return 503
 }
 
+/** True when neither fence contract exists (host interface removed/changed). */
+export function isHostFenceMissing(connection: ConnectionFence, authConnection: ConnectionFence | undefined): boolean {
+  return !(authConnection !== undefined && typeof authConnection.admit === 'function')
+    && typeof connection.requestRejection !== 'function'
+}
+
 /** A fence refusal must be a real error status; anything else is malformed. */
 function isRefusalStatus(status: unknown): status is number {
   return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599
@@ -242,7 +254,7 @@ export function apply(ctx: Context, config: Config): void {
       if (typeof tools?.register !== 'function') return () => {}
       const dispose = tools.register(createSayTool({
         synthesize: async (request) => {
-          const engine = await resolveEngineSnapshot(ctx, config)
+          const engine = await resolveEngineSnapshot(ctx, config, true)
           const wav = await synthesizeSpeech(engine, request)
           const style = (request.style ?? '').trim() || engine.style
           const voice = (request.voice ?? '').trim() || engine.voice
@@ -280,6 +292,10 @@ export function apply(ctx: Context, config: Config): void {
         req,
       )
       if (rejection === undefined) return false
+      if (rejection === 503 && isHostFenceMissing(child.connection as unknown as ConnectionFence, authChild?.connection as unknown as ConnectionFence | undefined)) {
+        sendJson(res, 503, { error: { code: 'host-incompatible', message: 'This DSH host does not provide the connection fence interface dsh-mimo-speak needs. The plugin stays installed; update DSH or the plugin when convenient.' } })
+        return true
+      }
       res.statusCode = rejection
       res.end()
       return true
@@ -302,10 +318,12 @@ export function apply(ctx: Context, config: Config): void {
     const guarded = (
       handler: (req: IncomingMessage, res: ServerResponse) => Promise<void>,
     ) => (req: IncomingMessage, res: ServerResponse): void => {
-      void handler(req, res).catch(() => {
+      void handler(req, res).catch((error: unknown) => {
         try {
           if (res.writableEnded || res.destroyed) return
-          if (!res.headersSent) {
+          if (!res.headersSent && error instanceof TtsError) {
+            sendError(res, errorStatusOf(error), errorBodyOf(error))
+          } else if (!res.headersSent) {
             sendError(res, 500, { error: { code: 'upstream-error', message: 'Internal error.' } })
           } else {
             res.end()
@@ -326,7 +344,7 @@ export function apply(ctx: Context, config: Config): void {
       sendError(res, 415, { error: { code: 'bad-request', message: 'Content-Type must be application/json.' } })
       return true
     }
-    const errorStatusOf = (failure: TtsError): number => failure.code === 'not-configured' ? 503
+    const errorStatusOf = (failure: TtsError): number => failure.code === 'not-configured' || failure.code === 'host-incompatible' ? 503
       : failure.code === 'bad-request' || failure.code === 'text-too-long' ? 400
         : failure.code === 'timeout' ? 504
           : 502
@@ -386,6 +404,7 @@ export function apply(ctx: Context, config: Config): void {
           : false
         const status: TtsStatusView = {
           configured: engine.apiKey !== '',
+          ...(engine.hostIncompatible ? { hostIncompatible: true } : {}),
           model: effectiveModelOf(engine),
           voice: engine.voice,
           hasVoiceSample,
@@ -424,7 +443,7 @@ export function apply(ctx: Context, config: Config): void {
           sendError(res, 400, { error: { code: 'bad-request', message: 'A non-empty `text` string is required.' } })
           return
         }
-        const engine = await resolveEngineSnapshot(ctx, config)
+        const engine = await resolveEngineSnapshot(ctx, config, true)
         try {
           const wav = await synthesizeSpeech(engine, request)
           res.statusCode = 200
@@ -461,7 +480,7 @@ export function apply(ctx: Context, config: Config): void {
           sendError(res, 400, { error: { code: 'bad-request', message: 'A non-empty `text` string is required.' } })
           return
         }
-        const engine = await resolveEngineSnapshot(ctx, config)
+        const engine = await resolveEngineSnapshot(ctx, config, true)
         const abort = responseAbortSignal(res, engine.timeoutMs)
         res.statusCode = 200
         res.setHeader('content-type', 'text/event-stream; charset=utf-8')
@@ -540,7 +559,7 @@ export function apply(ctx: Context, config: Config): void {
           return
         }
         if (refuseNonJson(req, res)) return
-        const engine = await resolveEngineSnapshot(ctx, config)
+        const engine = await resolveEngineSnapshot(ctx, config, true)
         const probe: TtsSynthesizeRequest = { text: '你好，这是连接测试。' }
         const startedAt = Date.now()
         try {

@@ -8,6 +8,21 @@ update check watches; GitHub Releases mirror the same notes.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+### Changed
+
+- Optional updates: `engines.dsh` is now the bounded range
+  `>=0.2.2-rc.1 <0.5.0` (admitting `0.5.0` prereleases, which sort
+  below `0.5.0`) instead of an exact verified list, so updating DSH
+  in range never forces a plugin update and skipping updates keeps
+  working. `dsh.compatibility.dshReleases` remains the tested list
+  (through `0.4.0-rc.2` / `0.4.1-alpha.1`) as a label, not a gate.
+  Client features degrade independently when a host interface is
+  missing; node routes report `host-incompatible` instead of a
+  misleading `not-configured`. Existing exact-list users update once
+  to get this policy, or use the host `allow-version` exemption.
+
 ## [0.1.13] - 2026-12-30
 
 ### Added
@@ -168,7 +183,8 @@ update check watches; GitHub Releases mirror the same notes.
   inline player with progress bar, four read scopes, voice cloning, the
   `mimo-tts-say` agent tool, and an optional Edge TTS fallback.
 
-[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.13...HEAD
+[Unreleased]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.13...v0.2.0
 [0.1.13]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.12...v0.1.13
 [0.1.12]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/F-YXL/dsh-mimo-speak/compare/v0.1.10...v0.1.11

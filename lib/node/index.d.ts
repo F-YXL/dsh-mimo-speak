@@ -17,6 +17,7 @@ import type { IncomingMessage } from 'node:http';
 import type { Context, Volatile } from '@deepseek-ai/cordis';
 import z from '@deepseek-ai/schemastery';
 import type { FallbackEngine, ReadScope } from './settings.ts';
+import { resolveEngineConfig } from './tts.ts';
 /** Cordis plugin name used by loader diagnostics. */
 export declare const name = "mimo-speak";
 /** Runtime settings projected into the configuration form. */
@@ -89,6 +90,16 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     muteWhileRecording: z<boolean, boolean, "volatile-defined">;
 }>>, "plain">;
 /**
+ * Read the whole config as one consistent snapshot at operation start. The
+ * credential reference resolves through the host credentials service, so the
+ * literal key never lives in a configuration file; an absent service, an
+ * unknown reference, or a missing value all resolve to an empty key, which
+ * the engine reports as `not-configured`.
+ */
+export declare function resolveEngineSnapshot(ctx: Context, config: Config, strict?: boolean): Promise<ReturnType<typeof resolveEngineConfig> & {
+    hostIncompatible?: boolean;
+}>;
+/**
  * Structural view of the host `connection` service across DSH releases.
  * DSH 0.2.2 exposes `requestRejection(req)`; DSH 0.2.3 removed it in favour
  * of `admit(request)` (issue #5). The pinned 0.2.2 types declare only the
@@ -127,6 +138,8 @@ interface ConnectionFence {
  * @returns refusal status, or `undefined` to let the request through.
  */
 export declare function connectionRejection(connection: ConnectionFence, authConnection: ConnectionFence | undefined, req: IncomingMessage): number | undefined;
+/** True when neither fence contract exists (host interface removed/changed). */
+export declare function isHostFenceMissing(connection: ConnectionFence, authConnection: ConnectionFence | undefined): boolean;
 /**
  * Host registration: the settings presentation policy, the agent tool, and
  * the Web routes.

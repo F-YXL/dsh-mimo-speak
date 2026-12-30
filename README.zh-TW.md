@@ -10,7 +10,7 @@
 
 把助手回覆「讀出來」的 DSH 外掛：**「外掛」頁與「設定」頁裡的設定卡片** + **每條已定稿助手回覆操作列裡的音量按鈕** + **帶可拖曳進度條的內嵌播放器**。語音由小米 MiMo TTS（`mimo-v2.5-tts`）合成，API Key 只存在於宿主端，瀏覽器只傳送文字、收到 WAV。
 
-面向 **deepseek-harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`、`0.4.0-alpha.2`、`0.4.0-alpha.3` 與 `0.4.0-rc.1`**（`engines.dsh` 逐個顯式列明已驗證版本）。
+面向 **deepseek-harness `>=0.2.2-rc.1 <0.5.0`**（有界範圍，更新可選；已實測至 `0.4.0-rc.2`/`0.4.1-alpha.1`）。
 
 ## 功能
 
@@ -38,7 +38,7 @@
 
 ## 系統需求
 
-- DeepSeek Harness `0.2.2-rc.1`–`rc.5`、`0.2.3-alpha.1`–`alpha.4` 、`0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`、`0.3.0-rc.4`、`0.3.0-rc.5`、`0.4.0-alpha.1`、`0.4.0-alpha.2`、`0.4.0-alpha.3` 或 `0.4.0-rc.1`（`engines.dsh` 逐個顯式列明已驗證版本）
+- DeepSeek Harness `>=0.2.2-rc.1 <0.5.0`（`engines.dsh` 有界範圍；已實測至 `0.4.0-rc.2` 與 `0.4.1-alpha.1`）。更新可選：範圍內升級 DSH 不強制更新外掛，不更新也能正常用。注意 `<0.5.0` 也放行 `0.5.0` 預發布版；`0.5.0` 正式版及以上在範圍外，可用宿主豁免 `dsh plugin allow-version` 自擔風險執行。
 - Node.js `>= 22.19`
 - 一個 MiMo API Key（https://api.xiaomimimo.com），僅執行時需要
 
@@ -55,7 +55,7 @@ Web 端改用 `web` profile（`dsh plugin --profile web add dsh-mimo-speak`）�
 **鎖定某個版本：**
 
 ```sh
-dsh plugin --profile desktop add dsh-mimo-speak@0.1.13
+dsh plugin --profile desktop add dsh-mimo-speak@0.2.0
 ```
 
 **從 GitHub 安裝（開發 / 預先發布）：**
@@ -143,7 +143,7 @@ npm run check:privacy             # 隱私掃描，必須 0 命中
 
 ```
 dsh-mimo-speak/
-├── package.json            # dsh.bundle + dsh.client manifest，engines.dsh 鎖已驗證版本集合
+├── package.json            # dsh.bundle + dsh.client manifest，engines.dsh 有界相容範圍
 ├── cordis.patch.yml        # bundle 層：插入 id: mimo-speak 行（兩端共用）
 ├── tsconfig.json           # tsc → lib/node（Node 端 + 型別）
 ├── tsdown.config.ts        # 官方 clientBundle 的樹外重製 → lib/client.js
@@ -165,7 +165,7 @@ dsh-mimo-speak/
 
 **發行不會依宿主版本自動下載對應相容版本。** 本外掛打包時把 `@deepseek-ai/dsh-*` 相依性鎖定在某一個 release（當前 0.2.2-rc.1），其他人取得的就是同一份 `package.json`。真正的版本閘門只有一處：
 
-- `engines.dsh`：逐個顯式列明已驗證版本的閘門（當前 `=0.2.2-rc.1 || =0.2.2-rc.2 || =0.2.2-rc.3 || =0.2.2-rc.4 || =0.2.2-rc.5 || =0.2.3-alpha.1 || =0.2.3-alpha.2 || =0.2.3-alpha.3 || =0.2.3-alpha.4 || =0.3.0-rc.1 || =0.3.0-rc.2 || =0.3.0-rc.3 || =0.3.0-rc.4 || =0.3.0-rc.5 || =0.4.0-alpha.1 || =0.4.0-alpha.2 || =0.4.0-alpha.3 || =0.4.0-rc.1 || =0.4.0-rc.2 || =0.4.1-alpha.1`）。安裝程式只讀這個欄位，宿主版本不在名單內時靜默跳過本外掛。寫成顯式名單而非範圍是有意的——在 includePrerelease 語義下，範圍會靜默放行未來未驗證的版本。
+- `engines.dsh`：有界範圍 `>=0.2.2-rc.1 <0.5.0`，更新可選、不被迫更新。`dsh.compatibility.dshReleases` 是已實測名單標註（至 `0.4.0-rc.2`/`0.4.1-alpha.1`），不是閘門。未實測的範圍內宿主自擔風險；未來宿主若移除所需介面，相關功能以明確 `host-incompatible` 提示降級。舊版（<=0.1.13）使用者更新一次到 0.2.0 即獲得此策略；不願更新可用宿主豁免繼續跑舊版。
 - `dsh.compatibility.dshReleases`：官方欄位，鏡像同一份已驗證名單，供人閱讀與工具參考；安裝程式並不讀它，不是第二道閘門。未驗證的版本（如 `0.3.0-alpha.1`、未來的 `0.3.0` 正式版）在核查並顯式加入前不會被放行。
 
 執行時實際用的 `@deepseek-ai/dsh-*` 執行個體由**宿主 dsh 自帶**，外掛程式碼只是重用宿主環境裡的版本。想讓舊版 dsh 也能用，得單獨發一份 pin 回舊版本的包（`scripts/pin-dsh-version.mjs` 一鍵產生），即「多版本並行發布」。
